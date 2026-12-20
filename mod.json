@@ -5,7 +5,7 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.2.0",
+	"version": "v0.3.0",
 	"developer": "Danikcopper",
 	"description": "Auto deafen that remembers the percent for every startpos.",
 	"tags": [
@@ -36,6 +36,20 @@
 			"name": "Deafen on pause",
 			"description": "Stay deafened while the game is paused. When this is off (default), pausing undeafens you and resuming deafens you again.",
 			"default": false
+		},
+		"ignore-cheats": {
+			"type": "bool",
+			"name": "Ignore noclip / speedhack",
+			"description": "Do not deafen while a speedhack or a noclip is detected. Speedhack is reliable. Noclip is only noticed after you touch a hazard and survive, so the first hit may come too late.",
+			"default": false
+		},
+		"undeafen-at": {
+			"type": "float",
+			"name": "Undeafen at %",
+			"description": "After deafening, the sound comes back when you reach this percent. 100 means at the end of the level. It must be higher than the Deafen at % of the startpos, otherwise it is ignored. You are always undeafened when you die or quit.",
+			"default": 100.0,
+			"min": 1.0,
+			"max": 100.0
 		}
 	}
 }

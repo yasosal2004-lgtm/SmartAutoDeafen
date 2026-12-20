@@ -6,6 +6,13 @@
 using namespace geode::prelude;
 
 class $modify(SadPlayLayer, PlayLayer) {
+    // Run before other mods' hooks, so a noclip mod that skips the real death is seen from outside.
+    static void onModify(auto& self) {
+        if (!self.setHookPriorityPre("PlayLayer::destroyPlayer", Priority::First)) {
+            log::warn("Could not set the destroyPlayer hook priority, noclip detection may not work.");
+        }
+    }
+
     // A level has just been loaded and is about to run.
     void startGame() {
         sad::Engine::get().invalidateCache();
@@ -38,8 +45,14 @@ class $modify(SadPlayLayer, PlayLayer) {
     // Died: undeafen right away so you can hear your friends.
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         PlayLayer::destroyPlayer(player, object);
-        if (player && player->m_isDead) {
+        if (!player) return;
+
+        if (player->m_isDead) {
+            sad::Engine::get().onPlayerHit(true);
             sad::Engine::get().onStop();
+        }
+        else if (!m_levelEndAnimationStarted) {
+            sad::Engine::get().onPlayerHit(false);   // survived: probably noclip
         }
     }
 

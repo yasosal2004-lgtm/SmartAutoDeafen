@@ -15,6 +15,7 @@ Engine& Engine::get() {
 void Engine::onLevelChanged() {
     onStop();
     m_paused = false;
+    m_noclipSeen = false;
     this->invalidateCache();
 }
 
@@ -40,37 +41,78 @@ std::vector<core::Slot> const& Engine::slotsFor(PlayLayer* layer) {
     return m_slots;
 }
 
-void Engine::onAttemptStart(PlayLayer* layer) {
-    onStop();   // the previous attempt may have left us deafened
-    m_paused = false;   // a restart from the pause menu also ends the pause
+bool Engine::cheatDetected() const {
+    return ignoreCheats() && (m_noclipSeen || speedhackActive());
+}
 
-    if (!layer || !modEnabled()) return;
+std::optional<Engine::Target> Engine::decide(PlayLayer* layer) {
+    if (!layer || !modEnabled()) return std::nullopt;
 
     auto* level = layer->m_level;
-    if (!level || level->isPlatformer()) return;   // platformer levels have no percent
-    if (layer->m_isPracticeMode && !deafenInPractice()) return;
+    if (!level || level->isPlatformer()) return std::nullopt;   // platformer levels have no percent
+    if (layer->m_isPracticeMode && !deafenInPractice()) return std::nullopt;
+    if (cheatDetected()) return std::nullopt;
 
     auto cfg = loadConfig(level);
     auto const& slots = slotsFor(layer);
 
-    float startPercent = currentPercent(layer, cfg.mode);
+    float startPercent = cfg.mode == core::PercentMode::V22 ? m_start22 : m_start21;
     int index = core::matchSlot(slots, cfg, startPercent);
-    if (index < 0) return;
+    if (index < 0) return std::nullopt;
 
     auto it = cfg.slots.find(slots[index].key);
-    if (it == cfg.slots.end() || !it->second.active) return;   // this startpos is not set up
+    if (it == cfg.slots.end() || !it->second.active) return std::nullopt;   // this startpos is not set up
 
-    m_deafenAt = it->second.deafenAt;
-    m_mode = cfg.mode;
-    m_armed = true;
+    return Target{it->second.deafenAt, cfg.mode};
+}
+
+void Engine::undeafenNow() {
+    if (m_deafened) {
+        deafen::pressToggleKey();
+        m_deafened = false;
+    }
+}
+
+void Engine::onAttemptStart(PlayLayer* layer) {
+    onStop();   // the previous attempt may have left us deafened
+    m_paused = false;   // a restart from the pause menu also ends the pause
+    m_finished = false;
+    if (!layer) return;
+
+    m_start21 = currentPercent(layer, core::PercentMode::V21);
+    m_start22 = currentPercent(layer, core::PercentMode::V22);
+    m_attemptRunning = true;
+
+    if (auto target = decide(layer)) {
+        m_deafenAt = target->deafenAt;
+        m_mode = target->mode;
+        m_armed = true;
+    }
 }
 
 void Engine::onTick(PlayLayer* layer) {
-    if (!m_armed || m_deafened || m_paused || !layer) return;
+    if (!layer || !m_attemptRunning || m_paused || m_finished) return;
     if (layer->m_levelEndAnimationStarted) return;
     if (layer->m_player1 && layer->m_player1->m_isDead) return;
 
-    if (currentPercent(layer, m_mode) >= m_deafenAt) {
+    // Noclip or speedhack showed up in the middle of the attempt.
+    if (cheatDetected()) {
+        this->undeafenNow();
+        m_armed = false;
+        return;
+    }
+
+    float percent = currentPercent(layer, m_mode);
+
+    if (m_deafened) {
+        if (core::shouldUndeafen(m_deafenAt, undeafenAt(), percent)) {
+            this->undeafenNow();
+            m_finished = true;
+        }
+        return;
+    }
+
+    if (m_armed && percent >= m_deafenAt) {
         // Only remember the deafen if the key was really pressed.
         m_deafened = deafen::pressToggleKey();
         m_armed = false;
@@ -78,11 +120,9 @@ void Engine::onTick(PlayLayer* layer) {
 }
 
 void Engine::onStop() {
-    if (m_deafened) {
-        deafen::pressToggleKey();
-        m_deafened = false;
-    }
+    this->undeafenNow();
     m_armed = false;
+    m_attemptRunning = false;
     m_pauseUndeafened = false;   // already undeafened by the pause, nothing to restore
 }
 
@@ -103,6 +143,57 @@ void Engine::onResume() {
         m_pauseUndeafened = false;
         // Only remember the deafen if the key was really pressed.
         m_deafened = deafen::pressToggleKey();
+    }
+}
+
+void Engine::onConfigChanged() {
+    auto layer = PlayLayer::get();
+    if (!layer || !m_attemptRunning || m_finished) return;
+
+    auto target = decide(layer);
+    if (!target) {
+        // This attempt is not supposed to deafen any more: give the sound back.
+        this->undeafenNow();
+        m_pauseUndeafened = false;
+        m_armed = false;
+    }
+    else {
+        m_deafenAt = target->deafenAt;
+        m_mode = target->mode;
+
+        bool deafenedNow = m_deafened || m_pauseUndeafened;
+        if (!deafenedNow) {
+            // Turned on after the point was passed: onTick deafens on the next frame.
+            m_armed = true;
+        }
+        else if (currentPercent(layer, m_mode) < m_deafenAt) {
+            // The point was moved ahead of us: wait for it again.
+            this->undeafenNow();
+            m_pauseUndeafened = false;
+            m_armed = true;
+        }
+    }
+
+    // "Deafen on pause" was switched while the pause menu is open.
+    if (m_paused) {
+        if (!deafenOnPause() && m_deafened) {
+            deafen::pressToggleKey();
+            m_deafened = false;
+            m_pauseUndeafened = true;
+        }
+        else if (deafenOnPause() && m_pauseUndeafened) {
+            m_pauseUndeafened = false;
+            m_deafened = deafen::pressToggleKey();
+        }
+    }
+}
+
+void Engine::onPlayerHit(bool died) {
+    if (died) {
+        m_noclipSeen = false;   // a real death: noclip is not on
+    }
+    else if (m_attemptRunning) {
+        m_noclipSeen = true;    // touched a hazard and lived
     }
 }
 

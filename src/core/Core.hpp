@@ -101,4 +101,8 @@ int matchSlot(std::vector<Slot> const& slots, LevelConfig const& cfg, float runS
 // Should the deafen key be pressed right now?
 bool shouldDeafen(SlotConfig const* cfg, float currentPercent);
 
+// Should we undeafen now (we are deafened since `deafenAt`)? Only if "Undeafen at %" is
+// really after the deafen point, otherwise the mod would mute and unmute you at once.
+bool shouldUndeafen(float deafenAt, float undeafenAt, float currentPercent);
+
 }  // namespace sad::core

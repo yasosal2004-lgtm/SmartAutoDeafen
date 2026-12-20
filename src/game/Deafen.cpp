@@ -10,6 +10,9 @@
 #endif
 #include <Windows.h>
 
+#include <condition_variable>
+#include <deque>
+#include <mutex>
 #include <thread>
 #include <vector>
 #endif
@@ -43,8 +46,40 @@ INPUT makeInput(WORD vk, bool release) {
     return in;
 }
 
-void send(INPUT in) {
-    SendInput(1, &in, sizeof(INPUT));
+// All keys go to Windows in ONE call, so a combination is pressed (almost) at the same moment.
+void sendAll(std::vector<WORD> const& keys, bool release) {
+    std::vector<INPUT> inputs;
+    inputs.reserve(keys.size());
+    if (release) {
+        for (auto it = keys.rbegin(); it != keys.rend(); ++it) inputs.push_back(makeInput(*it, true));
+    }
+    else {
+        for (auto vk : keys) inputs.push_back(makeInput(vk, false));
+    }
+    SendInput(static_cast<UINT>(inputs.size()), inputs.data(), sizeof(INPUT));
+}
+
+// One long-living worker thread. Starting a new thread for every press cost time, this one is
+// already waiting and reacts at once. Presses are done one after another, in order.
+std::mutex g_mutex;
+std::condition_variable g_wake;
+std::deque<std::vector<WORD>> g_queue;
+bool g_workerStarted = false;
+
+void workerLoop() {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    for (;;) {
+        std::vector<WORD> keys;
+        {
+            std::unique_lock lock(g_mutex);
+            g_wake.wait(lock, [] { return !g_queue.empty(); });
+            keys = std::move(g_queue.front());
+            g_queue.pop_front();
+        }
+        sendAll(keys, false);
+        Sleep(20);   // the key is held a moment so Discord surely sees it
+        sendAll(keys, true);
+    }
 }
 
 }  // namespace
@@ -61,13 +96,15 @@ bool pressToggleKey() {
         return false;
     }
 
-    // Done on a separate thread so the short "key held" pause never freezes the game.
-    std::thread([keys]() {
-        for (auto vk : keys) send(makeInput(vk, false));
-        Sleep(40);
-        for (auto it = keys.rbegin(); it != keys.rend(); ++it) send(makeInput(*it, true));
-    }).detach();
-
+    {
+        std::lock_guard lock(g_mutex);
+        if (!g_workerStarted) {
+            std::thread(workerLoop).detach();
+            g_workerStarted = true;
+        }
+        g_queue.push_back(std::move(keys));
+    }
+    g_wake.notify_one();
     return true;
 }
 

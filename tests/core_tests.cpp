@@ -154,6 +154,14 @@ void testCombo() {
     CHECK(sad::core::parseCombo("1/1;2/2;3/3;4/4;5/5;6/6").size() == sad::core::kMaxComboKeys);
 }
 
+void testShouldUndeafen() {
+    CHECK(!sad::core::shouldUndeafen(40.f, 100.f, 99.9f));
+    CHECK(sad::core::shouldUndeafen(40.f, 100.f, 100.f));
+    CHECK(sad::core::shouldUndeafen(40.f, 80.f, 85.f));
+    CHECK(!sad::core::shouldUndeafen(40.f, 40.f, 90.f));    // not after the deafen point
+    CHECK(!sad::core::shouldUndeafen(60.f, 30.f, 90.f));
+}
+
 int main() {
     testBuildSlots();
     testSerializeRoundTrip();
@@ -162,6 +170,7 @@ int main() {
     testMatchSlot();
     testShouldDeafen();
     testCombo();
+    testShouldUndeafen();
 
     if (g_failed) {
         std::printf("%d check(s) failed\n", g_failed);

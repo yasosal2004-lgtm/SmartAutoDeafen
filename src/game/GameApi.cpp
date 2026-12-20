@@ -1,5 +1,9 @@
 #include "GameApi.hpp"
 
+#include <cmath>
+
+#include "Engine.hpp"
+
 using namespace geode::prelude;
 
 namespace sad {
@@ -16,6 +20,22 @@ bool deafenInPractice() {
 
 bool deafenOnPause() {
     return Mod::get()->getSettingValue<bool>("deafen-on-pause");
+}
+
+bool ignoreCheats() {
+    return Mod::get()->getSettingValue<bool>("ignore-cheats");
+}
+
+float undeafenAt() {
+    auto value = static_cast<float>(Mod::get()->getSettingValue<double>("undeafen-at"));
+    return core::clampPercent(value);
+}
+
+bool speedhackActive() {
+    // Speedhack mods change the time scale of the scheduler. 1 is normal speed.
+    auto director = CCDirector::get();
+    auto scheduler = director ? director->getScheduler() : nullptr;
+    return scheduler && std::fabs(scheduler->getTimeScale() - 1.f) > 0.001f;
 }
 
 std::vector<core::KeyStroke> deafenCombo() {
@@ -55,6 +75,8 @@ core::LevelConfig loadConfig(GJGameLevel* level) {
 
 void saveConfig(GJGameLevel* level, core::LevelConfig const& cfg) {
     Mod::get()->setSavedValue<std::string>("cfg-" + levelKey(level), core::serialize(cfg));
+    // The attempt that is running right now must notice the change (for example Active turned on).
+    Engine::get().onConfigChanged();
 }
 
 // ---------------- level data ----------------

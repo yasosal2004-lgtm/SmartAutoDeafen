@@ -198,4 +198,8 @@ bool shouldDeafen(SlotConfig const* cfg, float currentPercent) {
     return currentPercent >= cfg->deafenAt;
 }
 
+bool shouldUndeafen(float deafenAt, float undeafenAt, float currentPercent) {
+    return undeafenAt > deafenAt && currentPercent >= undeafenAt;
+}
+
 }  // namespace sad::core

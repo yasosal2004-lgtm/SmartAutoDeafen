@@ -7,6 +7,7 @@ Set a "Deafen at %" for every startpos of a level. The mod finds all startpos by
 - Per-startpos **Deafen at %** and **Active** checkbox
 - Start % taken from the startpos, editable in the **Preview** window (2.1 % or 2.2 %)
 - **Deafen in practice** and **Deafen on pause** options (both off by default)
+- **Undeafen at %** (100 by default) and **Ignore noclip / speedhack**
 - Deafen key can be one key or several keys pressed together
 - Undeafens you when you die, beat the level or leave it
 
