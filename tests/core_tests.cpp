@@ -1,0 +1,154 @@
+// Plain C++ tests for src/core (no Geode needed).
+// Run: cmake -S tests -B tests/build && cmake --build tests/build && ctest --test-dir tests/build --output-on-failure
+
+#include "../src/core/Core.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+using namespace sad::core;
+
+static int g_failed = 0;
+
+#define CHECK(cond)                                                                  \
+    do {                                                                             \
+        if (!(cond)) {                                                               \
+            std::printf("FAILED %s:%d: %s\n", __FILE__, __LINE__, #cond);            \
+            ++g_failed;                                                              \
+        }                                                                            \
+    } while (0)
+
+static bool near(float a, float b) { return std::fabs(a - b) < 0.001f; }
+
+static std::vector<Slot> sampleSlots() {
+    // Deliberately unsorted: buildSlots must sort by X.
+    return buildSlots({
+        {5000.f, 50.f, 48.f},
+        {1000.f, 10.f, 9.f},
+        {9000.f, 90.f, 91.f},
+    });
+}
+
+static void testBuildSlots() {
+    auto slots = sampleSlots();
+    CHECK(slots.size() == 4);
+    CHECK(slots[0].key == "from0");
+    CHECK(slots[0].label == "From 0");
+    CHECK(slots[1].label == "StartPos 1");
+    CHECK(slots[1].key == "x:1000");
+    CHECK(near(slots[1].auto21, 10.f) && near(slots[1].auto22, 9.f));
+    CHECK(slots[2].label == "StartPos 2");
+    CHECK(slots[3].label == "StartPos 3");
+    CHECK(slots[3].key == "x:9000");
+
+    CHECK(buildSlots({}).size() == 1);  // only "From 0" in a level without startpos
+}
+
+static void testSerializeRoundTrip() {
+    LevelConfig cfg;
+    cfg.mode = PercentMode::V22;
+    cfg.slots["from0"] = {true, 32.5f, std::nullopt, std::nullopt};
+    cfg.slots["x:1000"] = {false, 68.f, 45.3f, std::nullopt};
+    cfg.slots["x:5000"] = {true, 85.f, std::nullopt, 50.25f};
+
+    auto text = serialize(cfg);
+    auto back = parse(text);
+
+    CHECK(back.mode == PercentMode::V22);
+    CHECK(back.slots.size() == 3);
+    CHECK(back.slots["from0"].active);
+    CHECK(near(back.slots["from0"].deafenAt, 32.5f));
+    CHECK(!back.slots["from0"].start21.has_value());
+    CHECK(!back.slots["x:1000"].active);
+    CHECK(back.slots["x:1000"].start21.has_value() && near(*back.slots["x:1000"].start21, 45.3f));
+    CHECK(!back.slots["x:1000"].start22.has_value());
+    CHECK(back.slots["x:5000"].start22.has_value() && near(*back.slots["x:5000"].start22, 50.25f));
+}
+
+static void testParseIsTolerant() {
+    CHECK(parse("").slots.empty());
+    CHECK(parse("garbage").slots.empty());
+    CHECK(parse("\n\n\n").slots.empty());
+
+    auto cfg = parse("v1\r\nmode,22\r\nx:10,1,abc,,\r\nx:20,1,50,,\r\n,1,5,,\r\nx:30,1\r\n");
+    CHECK(cfg.mode == PercentMode::V22);
+    CHECK(cfg.slots.size() == 1);          // only x:20 is valid
+    CHECK(cfg.slots.count("x:20") == 1);
+    CHECK(cfg.slots["x:20"].active);
+
+    auto wild = parse("x:1,1,9999,-5,nan\n");
+    CHECK(near(wild.slots["x:1"].deafenAt, 100.f));   // clamped
+    CHECK(near(*wild.slots["x:1"].start21, 0.f));     // clamped
+    CHECK(!wild.slots["x:1"].start22.has_value());    // "nan" is rejected
+}
+
+static void testEffectiveStart() {
+    auto slots = sampleSlots();
+    SlotConfig manual;
+    manual.start21 = 12.5f;
+
+    CHECK(near(effectiveStart(slots[1], nullptr, PercentMode::V21), 10.f));
+    CHECK(near(effectiveStart(slots[1], &manual, PercentMode::V21), 12.5f));
+    CHECK(near(effectiveStart(slots[1], &manual, PercentMode::V22), 9.f));   // manual value is per mode
+    CHECK(hasManualStart(&manual, PercentMode::V21));
+    CHECK(!hasManualStart(&manual, PercentMode::V22));
+    CHECK(!hasManualStart(nullptr, PercentMode::V21));
+}
+
+static void testMatchSlot() {
+    auto slots = sampleSlots();   // starts: 0, 10, 50, 90 (2.1)
+    LevelConfig cfg;
+
+    CHECK(matchSlot(slots, cfg, 0.f) == 0);
+    CHECK(matchSlot(slots, cfg, 9.8f) == 0);      // clearly before StartPos 1
+    CHECK(matchSlot(slots, cfg, 9.9f) == 1);      // 9.9 is within the 0.15 tolerance of 10
+    CHECK(matchSlot(slots, cfg, 10.f) == 1);
+    CHECK(matchSlot(slots, cfg, 49.95f) == 2);    // within tolerance of 50
+    CHECK(matchSlot(slots, cfg, 50.f) == 2);
+    CHECK(matchSlot(slots, cfg, 97.f) == 3);
+    CHECK(matchSlot({}, cfg, 10.f) == -1);
+
+    // 2.2 mode uses the 2.2 numbers (9 / 48 / 91).
+    cfg.mode = PercentMode::V22;
+    CHECK(matchSlot(slots, cfg, 9.f) == 1);
+    CHECK(matchSlot(slots, cfg, 48.f) == 2);
+    CHECK(matchSlot(slots, cfg, 90.f) == 2);      // 91 not reached yet
+    CHECK(matchSlot(slots, cfg, 91.f) == 3);
+
+    // A manual Start % moves the slot: StartPos 1 now starts at 20.
+    cfg.mode = PercentMode::V21;
+    cfg.slots["x:1000"].start21 = 20.f;
+    CHECK(matchSlot(slots, cfg, 10.f) == 0);
+    CHECK(matchSlot(slots, cfg, 20.f) == 1);
+}
+
+static void testShouldDeafen() {
+    SlotConfig cfg;
+    cfg.active = true;
+    cfg.deafenAt = 60.f;
+
+    CHECK(!shouldDeafen(&cfg, 59.99f));
+    CHECK(shouldDeafen(&cfg, 60.f));
+    CHECK(shouldDeafen(&cfg, 100.f));
+    CHECK(!shouldDeafen(nullptr, 100.f));
+
+    cfg.active = false;
+    CHECK(!shouldDeafen(&cfg, 100.f));
+}
+
+int main() {
+    testBuildSlots();
+    testSerializeRoundTrip();
+    testParseIsTolerant();
+    testEffectiveStart();
+    testMatchSlot();
+    testShouldDeafen();
+
+    if (g_failed) {
+        std::printf("%d check(s) failed\n", g_failed);
+        return 1;
+    }
+    std::printf("all tests passed\n");
+    return 0;
+}

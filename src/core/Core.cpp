@@ -1,0 +1,171 @@
+#include "Core.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <system_error>
+
+namespace sad::core {
+
+namespace {
+
+std::string formatFloat(float value) {
+    char buf[40];
+    auto res = std::to_chars(buf, buf + sizeof(buf), value);
+    if (res.ec != std::errc()) return "0";
+    return std::string(buf, res.ptr);
+}
+
+std::optional<float> parseFloat(std::string const& text) {
+    if (text.empty()) return std::nullopt;
+    float value = 0.f;
+    auto res = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (res.ec != std::errc() || res.ptr != text.data() + text.size()) return std::nullopt;
+    if (!std::isfinite(value)) return std::nullopt;
+    return value;
+}
+
+std::vector<std::string> split(std::string const& text, char sep) {
+    std::vector<std::string> parts;
+    size_t start = 0;
+    while (true) {
+        size_t pos = text.find(sep, start);
+        if (pos == std::string::npos) {
+            parts.push_back(text.substr(start));
+            break;
+        }
+        parts.push_back(text.substr(start, pos - start));
+        start = pos + 1;
+    }
+    return parts;
+}
+
+std::string trim(std::string text) {
+    while (!text.empty() && (text.back() == '\r' || text.back() == ' ')) text.pop_back();
+    size_t i = 0;
+    while (i < text.size() && text[i] == ' ') ++i;
+    return text.substr(i);
+}
+
+}  // namespace
+
+std::string slotKeyForX(float x) {
+    return "x:" + std::to_string(static_cast<long long>(std::llround(x)));
+}
+
+std::vector<Slot> buildSlots(std::vector<RawStartpos> startposes) {
+    std::stable_sort(startposes.begin(), startposes.end(),
+                     [](RawStartpos const& a, RawStartpos const& b) { return a.x < b.x; });
+
+    std::vector<Slot> slots;
+    slots.reserve(startposes.size() + 1);
+
+    Slot zero;
+    zero.key = kFromZeroKey;
+    zero.label = "From 0";
+    slots.push_back(zero);
+
+    int number = 1;
+    for (auto const& raw : startposes) {
+        Slot slot;
+        slot.key = slotKeyForX(raw.x);
+        slot.label = "StartPos " + std::to_string(number++);
+        slot.x = raw.x;
+        slot.auto21 = clampPercent(raw.pct21);
+        slot.auto22 = clampPercent(raw.pct22);
+        slots.push_back(std::move(slot));
+    }
+    return slots;
+}
+
+std::string serialize(LevelConfig const& cfg) {
+    std::string out = "v1\n";
+    out += cfg.mode == PercentMode::V22 ? "mode,22\n" : "mode,21\n";
+    for (auto const& [key, slot] : cfg.slots) {
+        out += key;
+        out += ',';
+        out += slot.active ? '1' : '0';
+        out += ',';
+        out += formatFloat(slot.deafenAt);
+        out += ',';
+        if (slot.start21) out += formatFloat(*slot.start21);
+        out += ',';
+        if (slot.start22) out += formatFloat(*slot.start22);
+        out += '\n';
+    }
+    return out;
+}
+
+LevelConfig parse(std::string const& text) {
+    LevelConfig cfg;
+    for (auto const& rawLine : split(text, '\n')) {
+        auto line = trim(rawLine);
+        if (line.empty() || line == "v1") continue;
+
+        auto fields = split(line, ',');
+        if (fields[0] == "mode") {
+            if (fields.size() >= 2 && trim(fields[1]) == "22") cfg.mode = PercentMode::V22;
+            continue;
+        }
+        if (fields.size() < 3 || fields[0].empty()) continue;
+
+        auto deafenAt = parseFloat(trim(fields[2]));
+        if (!deafenAt) continue;
+
+        SlotConfig slot;
+        slot.active = trim(fields[1]) == "1";
+        slot.deafenAt = clampPercent(*deafenAt);
+        if (fields.size() >= 4) {
+            if (auto v = parseFloat(trim(fields[3]))) slot.start21 = clampPercent(*v);
+        }
+        if (fields.size() >= 5) {
+            if (auto v = parseFloat(trim(fields[4]))) slot.start22 = clampPercent(*v);
+        }
+        cfg.slots[fields[0]] = slot;
+    }
+    return cfg;
+}
+
+float clampPercent(float value) {
+    if (!std::isfinite(value)) return 0.f;
+    return std::clamp(value, 0.f, 100.f);
+}
+
+float autoStart(Slot const& slot, PercentMode mode) {
+    return mode == PercentMode::V22 ? slot.auto22 : slot.auto21;
+}
+
+bool hasManualStart(SlotConfig const* cfg, PercentMode mode) {
+    if (!cfg) return false;
+    return mode == PercentMode::V22 ? cfg->start22.has_value() : cfg->start21.has_value();
+}
+
+float effectiveStart(Slot const& slot, SlotConfig const* cfg, PercentMode mode) {
+    if (cfg) {
+        auto const& manual = mode == PercentMode::V22 ? cfg->start22 : cfg->start21;
+        if (manual) return *manual;
+    }
+    return autoStart(slot, mode);
+}
+
+int matchSlot(std::vector<Slot> const& slots, LevelConfig const& cfg, float runStartPercent) {
+    int best = -1;
+    float bestStart = -1.f;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        auto it = cfg.slots.find(slots[i].key);
+        SlotConfig const* slotCfg = it == cfg.slots.end() ? nullptr : &it->second;
+        float start = slots[i].key == kFromZeroKey ? 0.f : effectiveStart(slots[i], slotCfg, cfg.mode);
+        if (start <= runStartPercent + kStartTolerance && start >= bestStart) {
+            best = static_cast<int>(i);
+            bestStart = start;
+        }
+    }
+    return best;
+}
+
+bool shouldDeafen(SlotConfig const* cfg, float currentPercent) {
+    if (!cfg || !cfg->active) return false;
+    return currentPercent >= cfg->deafenAt;
+}
+
+}  // namespace sad::core

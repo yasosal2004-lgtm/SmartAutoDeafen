@@ -1,0 +1,35 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"id": "danikcopper.smart-auto-deafen",
+	"name": "Smart Auto Deafen",
+	"version": "v0.1.0",
+	"developer": "Danikcopper",
+	"description": "Auto deafen that remembers the percent for every startpos.",
+	"tags": ["gameplay", "utility", "interface"],
+	"resources": {
+		"sprites": ["resources/*.png"]
+	},
+	"settings": {
+		"mod-enabled": {
+			"type": "bool",
+			"name": "Mod enabled",
+			"description": "Turns Smart Auto Deafen on or off.",
+			"default": true
+		},
+		"deafen-in-practice": {
+			"type": "bool",
+			"name": "Deafen in practice",
+			"description": "Also deafen while you play in practice mode.",
+			"default": true
+		},
+		"deafen-key": {
+			"type": "keybind",
+			"name": "Deafen key",
+			"description": "The key the mod presses to toggle deafen. In Discord: User Settings -> Keybinds -> add <cy>Toggle Deafen</c> and record the same key. Pick a key Geometry Dash does not use.",
+			"default": "PageUp"
+		}
+	}
+}

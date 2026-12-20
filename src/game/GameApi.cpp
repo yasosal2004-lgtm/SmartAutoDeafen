@@ -1,0 +1,75 @@
+#include "GameApi.hpp"
+
+using namespace geode::prelude;
+
+namespace sad {
+
+// ---------------- settings ----------------
+
+bool modEnabled() {
+    return Mod::get()->getSettingValue<bool>("mod-enabled");
+}
+
+bool deafenInPractice() {
+    return Mod::get()->getSettingValue<bool>("deafen-in-practice");
+}
+
+std::optional<Keybind> deafenKeybind() {
+    auto binds = Mod::get()->getSettingValue<std::vector<Keybind>>("deafen-key");
+    if (binds.empty() || binds.front().key == KEY_None) return std::nullopt;
+    return binds.front();
+}
+
+// ---------------- per-level config ----------------
+
+std::string levelKey(GJGameLevel* level) {
+    if (!level) return "level-unknown";
+    int id = level->m_levelID.value();
+    if (id > 0) return fmt::format("level-{}", id);
+    // Local / unpublished levels have no online ID, the name is the best we have.
+    return fmt::format("local-{}", std::string(level->m_levelName));
+}
+
+core::LevelConfig loadConfig(GJGameLevel* level) {
+    auto text = Mod::get()->getSavedValue<std::string>("cfg-" + levelKey(level), "");
+    return core::parse(text);
+}
+
+void saveConfig(GJGameLevel* level, core::LevelConfig const& cfg) {
+    Mod::get()->setSavedValue<std::string>("cfg-" + levelKey(level), core::serialize(cfg));
+}
+
+// ---------------- level data ----------------
+
+std::vector<core::Slot> scanSlots(PlayLayer* layer) {
+    std::vector<core::RawStartpos> found;
+
+    if (layer && layer->m_objects && layer->m_levelLength > 0.f) {
+        float levelLength = layer->m_levelLength;
+        float levelTime = layer->timeForPos({levelLength, 0.f}, 0, 0, true, 0);
+
+        for (auto obj : CCArrayExt<CCObject*>(layer->m_objects)) {
+            auto startPos = typeinfo_cast<StartPosObject*>(obj);
+            if (!startPos) continue;
+
+            float x = startPos->getPositionX();
+            float startTime = layer->timeForPos({x, 0.f}, 0, 0, true, 0);
+
+            core::RawStartpos raw;
+            raw.x = x;
+            raw.pct21 = x / levelLength * 100.f;                              // by position
+            raw.pct22 = levelTime > 0.f ? startTime / levelTime * 100.f : 0.f; // by time
+            found.push_back(raw);
+        }
+    }
+    return core::buildSlots(std::move(found));
+}
+
+float currentPercent(PlayLayer* layer, core::PercentMode mode) {
+    if (!layer) return 0.f;
+    if (mode == core::PercentMode::V22) return layer->getCurrentPercent();
+    if (!layer->m_player1 || layer->m_levelLength <= 0.f) return 0.f;
+    return core::clampPercent(layer->m_player1->getPositionX() / layer->m_levelLength * 100.f);
+}
+
+}  // namespace sad
