@@ -24,6 +24,17 @@ class $modify(SadPlayLayer, PlayLayer) {
         sad::Engine::get().onTick(this);
     }
 
+    // Paused / resumed (pause button, Escape, or the window losing focus).
+    void pauseGame(bool unfocused) {
+        PlayLayer::pauseGame(unfocused);
+        sad::Engine::get().onPause();
+    }
+
+    void resume() {
+        PlayLayer::resume();
+        sad::Engine::get().onResume();
+    }
+
     // Died: undeafen right away so you can hear your friends.
     void destroyPlayer(PlayerObject* player, GameObject* object) {
         PlayLayer::destroyPlayer(player, object);

@@ -14,10 +14,28 @@ bool deafenInPractice() {
     return Mod::get()->getSettingValue<bool>("deafen-in-practice");
 }
 
-std::optional<Keybind> deafenKeybind() {
-    auto binds = Mod::get()->getSettingValue<std::vector<Keybind>>("deafen-key");
-    if (binds.empty() || binds.front().key == KEY_None) return std::nullopt;
-    return binds.front();
+bool deafenOnPause() {
+    return Mod::get()->getSettingValue<bool>("deafen-on-pause");
+}
+
+std::vector<core::KeyStroke> deafenCombo() {
+    auto keys = core::parseCombo(Mod::get()->getSavedValue<std::string>("deafen-combo", ""));
+    // 33 is PageUp, both as a Windows virtual-key code and as a Geometry Dash key code.
+    if (keys.empty()) keys.push_back({33, 33});
+    return keys;
+}
+
+void saveDeafenCombo(std::vector<core::KeyStroke> const& keys) {
+    Mod::get()->setSavedValue<std::string>("deafen-combo", core::serializeCombo(keys));
+}
+
+std::string comboName(std::vector<core::KeyStroke> const& keys) {
+    std::string out;
+    for (auto const& stroke : keys) {
+        if (!out.empty()) out += " + ";
+        out += Keybind(static_cast<enumKeyCodes>(stroke.key), KeyboardModifier::None).toString();
+    }
+    return out.empty() ? "not set" : out;
 }
 
 // ---------------- per-level config ----------------

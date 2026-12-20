@@ -15,7 +15,14 @@ namespace sad {
 // ---- mod settings (mod.json) ----
 bool modEnabled();
 bool deafenInPractice();
-std::optional<geode::Keybind> deafenKeybind();
+bool deafenOnPause();
+
+// ---- the deafen key combination (one or several keys pressed together) ----
+// Saved by the "Set" window, not by the Geode settings. PageUp if nothing was recorded yet.
+std::vector<core::KeyStroke> deafenCombo();
+void saveDeafenCombo(std::vector<core::KeyStroke> const& keys);
+// "Ctrl + Shift + D" style text for the window.
+std::string comboName(std::vector<core::KeyStroke> const& keys);
 
 // ---- per-level saved config ----
 std::string levelKey(GJGameLevel* level);

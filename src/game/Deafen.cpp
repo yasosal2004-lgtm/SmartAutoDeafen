@@ -50,28 +50,22 @@ void send(INPUT in) {
 }  // namespace
 
 bool pressToggleKey() {
-    auto bind = deafenKeybind();
-    if (!bind) {
-        log::warn("No deafen key is set in the Smart Auto Deafen settings.");
+    // All keys of the combination are pressed together, held for a moment, then released.
+    auto combo = deafenCombo();
+    std::vector<WORD> keys;
+    for (auto const& stroke : combo) {
+        if (stroke.vk > 0 && stroke.vk <= 255) keys.push_back(static_cast<WORD>(stroke.vk));
+    }
+    if (keys.empty()) {
+        log::warn("No deafen key is set in Smart Auto Deafen.");
         return false;
     }
 
-    // The enumKeyCodes values of Geometry Dash on Windows are Windows virtual-key codes.
-    WORD key = static_cast<WORD>(bind->key);
-
-    std::vector<WORD> mods;
-    if (bind->modifiers.value & KeyboardModifier::Control) mods.push_back(VK_CONTROL);
-    if (bind->modifiers.value & KeyboardModifier::Shift) mods.push_back(VK_SHIFT);
-    if (bind->modifiers.value & KeyboardModifier::Alt) mods.push_back(VK_MENU);
-    if (bind->modifiers.value & KeyboardModifier::Super) mods.push_back(VK_LWIN);
-
     // Done on a separate thread so the short "key held" pause never freezes the game.
-    std::thread([key, mods]() {
-        for (auto mod : mods) send(makeInput(mod, false));
-        send(makeInput(key, false));
+    std::thread([keys]() {
+        for (auto vk : keys) send(makeInput(vk, false));
         Sleep(40);
-        send(makeInput(key, true));
-        for (auto it = mods.rbegin(); it != mods.rend(); ++it) send(makeInput(*it, true));
+        for (auto it = keys.rbegin(); it != keys.rend(); ++it) send(makeInput(*it, true));
     }).detach();
 
     return true;

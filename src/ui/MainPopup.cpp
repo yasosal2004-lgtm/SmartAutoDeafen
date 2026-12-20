@@ -1,8 +1,7 @@
 #include "MainPopup.hpp"
 
-#include <Geode/ui/GeodeUI.hpp>
-
 #include "../game/GameApi.hpp"
+#include "KeyComboPopup.hpp"
 #include "SettingsPopup.hpp"
 #include "UiKit.hpp"
 
@@ -59,12 +58,11 @@ bool MainPopup::init() {
         return true;
     }
 
-    // Deafen key row (the key itself is changed in the Geode settings, it records the key for us).
-    std::string keyName = "not set";
-    if (auto key = deafenKeybind()) keyName = key->toString();
-
+    // Deafen key row. "Set" opens a window that records one key or several keys pressed together.
     m_mainLayer->addChild(ui::makeLabel("Deafen key", "goldFont.fnt", 0.6f, {0.f, 0.5f}, {kListX, kPopupH - 56.f}));
-    m_mainLayer->addChild(ui::makeLabel(keyName, "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kListX + 110.f, kPopupH - 56.f}));
+    m_keyLabel = ui::makeLabel("", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kListX + 110.f, kPopupH - 56.f});
+    m_mainLayer->addChild(m_keyLabel);
+    this->updateKeyLabel();
 
     auto setKey = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Set", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.7f),
@@ -90,7 +88,19 @@ bool MainPopup::init() {
     return true;
 }
 
+void MainPopup::updateKeyLabel() {
+    if (!m_keyLabel) return;
+    m_keyLabel->setString(comboName(deafenCombo()).c_str());
+
+    // A long combination must not run into the "Set" button.
+    constexpr float kMaxWidth = 125.f;
+    m_keyLabel->setScale(0.45f);
+    float width = m_keyLabel->getContentSize().width * m_keyLabel->getScale();
+    if (width > kMaxWidth) m_keyLabel->setScale(0.45f * kMaxWidth / width);
+}
+
 void MainPopup::reload() {
+    this->updateKeyLabel();
     if (!m_scroll) return;
     m_cfg = loadConfig(m_level.data());
     m_scroll->m_contentLayer->removeAllChildrenWithCleanup(true);
@@ -177,8 +187,10 @@ void MainPopup::onGear(CCObject*) {
 }
 
 void MainPopup::onSetKey(CCObject*) {
-    // Geode's own settings window has a proper "press the key you want" editor.
-    geode::openSettingsPopup(Mod::get());
+    Ref<MainPopup> self = this;
+    if (auto popup = KeyComboPopup::create([self]() { self->reload(); })) {
+        popup->show();
+    }
 }
 
 }  // namespace sad

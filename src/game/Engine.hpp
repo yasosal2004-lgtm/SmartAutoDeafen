@@ -30,11 +30,18 @@ public:
     void onTick(PlayLayer* layer);
     void onStop();
 
+    // The game was paused / resumed. Unless "Deafen on pause" is on, pausing undeafens you
+    // and resuming deafens you again.
+    void onPause();
+    void onResume();
+
 private:
     std::vector<core::Slot> const& slotsFor(PlayLayer* layer);
 
     bool m_armed = false;       // this attempt should deafen at m_deafenAt
     bool m_deafened = false;    // we pressed the key and have not undone it yet
+    bool m_paused = false;      // the game is paused right now
+    bool m_pauseUndeafened = false;   // we undeafened because of the pause, deafen again on resume
     float m_deafenAt = 0.f;
     core::PercentMode m_mode = core::PercentMode::V21;
 

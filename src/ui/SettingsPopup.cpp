@@ -10,9 +10,10 @@ namespace sad {
 
 namespace {
 constexpr float kW = 340.f;
-constexpr float kH = 220.f;
+constexpr float kH = 272.f;
 constexpr int kTagModEnabled = 1;
 constexpr int kTagDeafenInPractice = 2;
+constexpr int kTagDeafenOnPause = 3;
 }  // namespace
 
 SettingsPopup* SettingsPopup::create(std::function<void()> onPercentsChanged) {
@@ -39,6 +40,7 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
     Entry entries[] = {
         {kTagModEnabled, "Mod enabled", "Turn the whole mod on or off.", modEnabled()},
         {kTagDeafenInPractice, "Deafen in practice", "Also deafen in practice mode.", deafenInPractice()},
+        {kTagDeafenOnPause, "Deafen on pause", "Stay deafened in the pause menu.", deafenOnPause()},
     };
 
     float y = kH - 62.f;
@@ -72,7 +74,9 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
 
 void SettingsPopup::onToggle(CCObject* sender) {
     auto toggler = static_cast<CCMenuItemToggler*>(sender);
-    char const* key = toggler->getTag() == kTagModEnabled ? "mod-enabled" : "deafen-in-practice";
+    char const* key = "mod-enabled";
+    if (toggler->getTag() == kTagDeafenInPractice) key = "deafen-in-practice";
+    if (toggler->getTag() == kTagDeafenOnPause) key = "deafen-on-pause";
 
     // The callback runs before the toggler flips itself, so the new state is the opposite.
     Mod::get()->setSettingValue<bool>(key, !toggler->isToggled());

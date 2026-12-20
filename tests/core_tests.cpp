@@ -137,6 +137,23 @@ static void testShouldDeafen() {
     CHECK(!shouldDeafen(&cfg, 100.f));
 }
 
+void testCombo() {
+    using sad::core::KeyStroke;
+
+    std::vector<KeyStroke> keys = {{17, 17}, {16, 16}, {68, 68}};
+    auto text = sad::core::serializeCombo(keys);
+    CHECK(text == "17/17;16/16;68/68");
+
+    auto back = sad::core::parseCombo(text);
+    CHECK(back.size() == 3);
+    CHECK(back[2].vk == 68 && back[2].key == 68);
+
+    CHECK(sad::core::parseCombo("").empty());
+    CHECK(sad::core::parseCombo("garbage;1;/;x/y;999/1;0/0").empty());
+    CHECK(sad::core::parseCombo("33/33;oops;34/34").size() == 2);
+    CHECK(sad::core::parseCombo("1/1;2/2;3/3;4/4;5/5;6/6").size() == sad::core::kMaxComboKeys);
+}
+
 int main() {
     testBuildSlots();
     testSerializeRoundTrip();
@@ -144,6 +161,7 @@ int main() {
     testEffectiveStart();
     testMatchSlot();
     testShouldDeafen();
+    testCombo();
 
     if (g_failed) {
         std::printf("%d check(s) failed\n", g_failed);

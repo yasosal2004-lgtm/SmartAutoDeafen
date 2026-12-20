@@ -22,6 +22,7 @@ protected:
     void fillRows();
     cocos2d::CCNode* makeRow(size_t index, float width);
 
+    void updateKeyLabel();
     void onGear(cocos2d::CCObject*);
     void onSetKey(cocos2d::CCObject*);
     void onToggleActive(cocos2d::CCObject* sender);
@@ -31,6 +32,7 @@ private:
     core::LevelConfig m_cfg;
     std::vector<core::Slot> m_slots;
     geode::ScrollLayer* m_scroll = nullptr;
+    cocos2d::CCLabelBMFont* m_keyLabel = nullptr;   // shows the deafen key combination
 };
 
 }  // namespace sad

@@ -126,6 +126,36 @@ LevelConfig parse(std::string const& text) {
     return cfg;
 }
 
+std::string serializeCombo(std::vector<KeyStroke> const& keys) {
+    std::string out;
+    for (auto const& stroke : keys) {
+        if (stroke.vk <= 0) continue;
+        if (!out.empty()) out += ';';
+        out += std::to_string(stroke.vk) + "/" + std::to_string(stroke.key);
+    }
+    return out;
+}
+
+std::vector<KeyStroke> parseCombo(std::string const& text) {
+    std::vector<KeyStroke> keys;
+    for (auto const& part : split(text, ';')) {
+        auto slash = part.find('/');
+        if (slash == std::string::npos) continue;
+
+        int vk = 0;
+        int key = 0;
+        auto a = std::from_chars(part.data(), part.data() + slash, vk);
+        auto b = std::from_chars(part.data() + slash + 1, part.data() + part.size(), key);
+        if (a.ec != std::errc() || a.ptr != part.data() + slash) continue;
+        if (b.ec != std::errc() || b.ptr != part.data() + part.size()) continue;
+        if (vk <= 0 || vk > 255) continue;
+
+        keys.push_back({vk, key});
+        if (keys.size() >= kMaxComboKeys) break;
+    }
+    return keys;
+}
+
 float clampPercent(float value) {
     if (!std::isfinite(value)) return 0.f;
     return std::clamp(value, 0.f, 100.f);

@@ -6,11 +6,12 @@ Set a "Deafen at %" for every startpos of a level. The mod finds all startpos by
 
 - Per-startpos **Deafen at %** and **Active** checkbox
 - Start % taken from the startpos, editable in the **Preview** window (2.1 % or 2.2 %)
-- **Deafen in practice** option
+- **Deafen in practice** and **Deafen on pause** options (both off by default)
+- Deafen key can be one key or several keys pressed together
 - Undeafens you when you die, beat the level or leave it
 
 ## Discord setup
 
-Add a **Toggle Deafen** keybind in Discord (User Settings -> Keybinds) and record the same key you chose in this mod's settings (default: PageUp).
+Add a **Toggle Deafen** keybind in Discord (User Settings -> Keybinds) and record the same key or combination you chose in this mod's settings (default: PageUp).
 
 Windows only.

@@ -14,6 +14,7 @@ Engine& Engine::get() {
 
 void Engine::onLevelChanged() {
     onStop();
+    m_paused = false;
     this->invalidateCache();
 }
 
@@ -41,6 +42,7 @@ std::vector<core::Slot> const& Engine::slotsFor(PlayLayer* layer) {
 
 void Engine::onAttemptStart(PlayLayer* layer) {
     onStop();   // the previous attempt may have left us deafened
+    m_paused = false;   // a restart from the pause menu also ends the pause
 
     if (!layer || !modEnabled()) return;
 
@@ -64,7 +66,7 @@ void Engine::onAttemptStart(PlayLayer* layer) {
 }
 
 void Engine::onTick(PlayLayer* layer) {
-    if (!m_armed || m_deafened || !layer) return;
+    if (!m_armed || m_deafened || m_paused || !layer) return;
     if (layer->m_levelEndAnimationStarted) return;
     if (layer->m_player1 && layer->m_player1->m_isDead) return;
 
@@ -81,6 +83,27 @@ void Engine::onStop() {
         m_deafened = false;
     }
     m_armed = false;
+    m_pauseUndeafened = false;   // already undeafened by the pause, nothing to restore
+}
+
+void Engine::onPause() {
+    m_paused = true;
+    if (deafenOnPause()) return;    // the user wants to stay deafened in the pause menu
+
+    if (m_deafened) {
+        deafen::pressToggleKey();
+        m_deafened = false;
+        m_pauseUndeafened = true;
+    }
+}
+
+void Engine::onResume() {
+    m_paused = false;
+    if (m_pauseUndeafened) {
+        m_pauseUndeafened = false;
+        // Only remember the deafen if the key was really pressed.
+        m_deafened = deafen::pressToggleKey();
+    }
 }
 
 }  // namespace sad

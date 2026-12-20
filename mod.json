@@ -5,12 +5,18 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.1.0",
+	"version": "v0.2.0",
 	"developer": "Danikcopper",
 	"description": "Auto deafen that remembers the percent for every startpos.",
-	"tags": ["gameplay", "utility", "interface"],
+	"tags": [
+		"gameplay",
+		"utility",
+		"interface"
+	],
 	"resources": {
-		"sprites": ["resources/*.png"]
+		"sprites": [
+			"resources/*.png"
+		]
 	},
 	"settings": {
 		"mod-enabled": {
@@ -22,14 +28,14 @@
 		"deafen-in-practice": {
 			"type": "bool",
 			"name": "Deafen in practice",
-			"description": "Also deafen while you play in practice mode.",
-			"default": true
+			"description": "Also deafen while you play in practice mode. Off by default.",
+			"default": false
 		},
-		"deafen-key": {
-			"type": "keybind",
-			"name": "Deafen key",
-			"description": "The key the mod presses to toggle deafen. In Discord: User Settings -> Keybinds -> add <cy>Toggle Deafen</c> and record the same key. Pick a key Geometry Dash does not use.",
-			"default": "PageUp"
+		"deafen-on-pause": {
+			"type": "bool",
+			"name": "Deafen on pause",
+			"description": "Stay deafened while the game is paused. When this is off (default), pausing undeafens you and resuming deafens you again.",
+			"default": false
 		}
 	}
 }

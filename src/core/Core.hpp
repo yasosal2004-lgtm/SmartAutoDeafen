@@ -64,6 +64,22 @@ std::vector<Slot> buildSlots(std::vector<RawStartpos> startposes);
 std::string serialize(LevelConfig const& cfg);
 LevelConfig parse(std::string const& text);     // never throws, bad lines are skipped
 
+// --- deafen key combination -------------------------------------------------
+
+// One key of the combination. `vk` is what gets sent to Windows (virtual-key code),
+// `key` is Geometry Dash's own key code, only used to show the key's name.
+struct KeyStroke {
+    int vk = 0;
+    int key = 0;
+};
+
+// No more keys than this can be recorded in one combination.
+inline constexpr size_t kMaxComboKeys = 4;
+
+// Text format: "vk/key;vk/key", for example Ctrl+Shift+D is "17/17;16/16;68/68".
+std::string serializeCombo(std::vector<KeyStroke> const& keys);
+std::vector<KeyStroke> parseCombo(std::string const& text);   // never throws, bad parts are skipped
+
 // --- decisions --------------------------------------------------------------
 
 float clampPercent(float value);
