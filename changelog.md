@@ -1,3 +1,11 @@
+# v0.3.1
+
+- Fix: "Ignore noclip / speedhack" blocked the mod even with no cheats. The detection is rewritten (same idea as Blitzkrieg Tracker):
+  - speedhack: real time is compared with game time, time warp triggers of the level are allowed;
+  - noclip: two different hazards touched without dying (one is not enough, the game itself can call it once);
+  - the game's own "Ignore Damage" option counts too.
+- The Settings window shows what is detected right now ("Detected right now: ..."), even when the switch is off.
+
 # v0.3.0
 
 - Fix: switching "Deafen on pause" while the game is paused now takes effect at once (you are undeafened / deafened right away).

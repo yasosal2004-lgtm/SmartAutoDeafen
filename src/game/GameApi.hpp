@@ -19,9 +19,6 @@ bool deafenOnPause();
 bool ignoreCheats();                // "Ignore noclip / speedhack"
 float undeafenAt();                 // "Undeafen at %", 100 by default
 
-// True while a speedhack changes the speed of the game.
-bool speedhackActive();
-
 // ---- the deafen key combination (one or several keys pressed together) ----
 // Saved by the "Set" window, not by the Geode settings. PageUp if nothing was recorded yet.
 std::vector<core::KeyStroke> deafenCombo();

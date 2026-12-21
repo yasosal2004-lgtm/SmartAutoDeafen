@@ -162,6 +162,44 @@ void testShouldUndeafen() {
     CHECK(!sad::core::shouldUndeafen(60.f, 30.f, 90.f));
 }
 
+void testSpeedSampler() {
+    using sad::core::SpeedSampler;
+    constexpr double frame = 1.0 / 60.0;
+
+    // Normal speed, even with a bit of jitter: never detected.
+    SpeedSampler normal;
+    for (int i = 0; i < 600; ++i) {
+        double jitter = (i % 2 == 0 ? 1.02 : 0.98);
+        CHECK(!normal.add(frame * jitter, frame * jitter));
+    }
+
+    // Game runs twice as fast as the wall clock: detected.
+    SpeedSampler fast;
+    bool seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) seen = fast.add(frame, frame * 2.0);
+    CHECK(seen);
+    CHECK(fast.detected());
+    fast.resetAll();
+    CHECK(!fast.detected());
+
+    // Slow motion (0.5x) is detected too.
+    SpeedSampler slow;
+    seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) seen = slow.add(frame, frame * 0.5);
+    CHECK(seen);
+
+    // A time warp trigger that the level itself uses is expected, not a speedhack.
+    SpeedSampler warp;
+    warp.setExpected(0.5);
+    for (int i = 0; i < 300; ++i) CHECK(!warp.add(frame, frame * 0.5));
+
+    // A long freeze (loading screen) is ignored and the samples are dropped.
+    SpeedSampler freeze;
+    for (int i = 0; i < 50; ++i) freeze.add(frame, frame);
+    CHECK(!freeze.add(3.0, 0.016));
+    for (int i = 0; i < 100; ++i) CHECK(!freeze.add(frame, frame));
+}
+
 int main() {
     testBuildSlots();
     testSerializeRoundTrip();
@@ -171,6 +209,7 @@ int main() {
     testShouldDeafen();
     testCombo();
     testShouldUndeafen();
+    testSpeedSampler();
 
     if (g_failed) {
         std::printf("%d check(s) failed\n", g_failed);

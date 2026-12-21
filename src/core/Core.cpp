@@ -202,4 +202,53 @@ bool shouldUndeafen(float deafenAt, float undeafenAt, float currentPercent) {
     return undeafenAt > deafenAt && currentPercent >= undeafenAt;
 }
 
+void SpeedSampler::reset() {
+    m_real.clear();
+    m_game.clear();
+    m_realSum = 0.0;
+    m_gameSum = 0.0;
+    m_violations = 0;
+}
+
+void SpeedSampler::resetAll() {
+    this->reset();
+    m_detected = false;
+}
+
+bool SpeedSampler::add(double realDelta, double gameDelta) {
+    if (m_detected) return true;
+    if (realDelta <= 0.0) return false;
+    if (realDelta > 0.2) {          // the game froze for a moment (loading, alt-tab): not a sample
+        this->reset();
+        return false;
+    }
+
+    constexpr size_t kMaxSamples = 30;
+    constexpr size_t kMinSamples = 12;
+    constexpr double kSoftTolerance = 0.05;
+    constexpr double kHardTolerance = 0.15;
+    constexpr int kRequiredViolations = 4;
+
+    m_real.push_back(realDelta);
+    m_game.push_back(gameDelta);
+    m_realSum += realDelta;
+    m_gameSum += gameDelta;
+
+    if (m_real.size() > kMaxSamples) {
+        m_realSum -= m_real.front();
+        m_gameSum -= m_game.front();
+        m_real.pop_front();
+        m_game.pop_front();
+    }
+    if (m_real.size() < kMinSamples || m_realSum <= 0.0) return false;
+
+    double difference = std::abs(m_gameSum / m_realSum - m_expected);
+    if (difference > kHardTolerance) m_violations += 2;
+    else if (difference > kSoftTolerance) m_violations += 1;
+    else m_violations = 0;
+
+    if (m_violations >= kRequiredViolations) m_detected = true;
+    return m_detected;
+}
+
 }  // namespace sad::core

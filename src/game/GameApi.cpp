@@ -31,13 +31,6 @@ float undeafenAt() {
     return core::clampPercent(value);
 }
 
-bool speedhackActive() {
-    // Speedhack mods change the time scale of the scheduler. 1 is normal speed.
-    auto director = CCDirector::get();
-    auto scheduler = director ? director->getScheduler() : nullptr;
-    return scheduler && std::fabs(scheduler->getTimeScale() - 1.f) > 0.001f;
-}
-
 std::vector<core::KeyStroke> deafenCombo() {
     auto keys = core::parseCombo(Mod::get()->getSavedValue<std::string>("deafen-combo", ""));
     // 33 is PageUp, both as a Windows virtual-key code and as a Geometry Dash key code.

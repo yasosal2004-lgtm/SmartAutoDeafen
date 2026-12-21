@@ -28,7 +28,7 @@ class $modify(SadPlayLayer, PlayLayer) {
     // Every frame: press the key when the set percent is reached.
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
-        sad::Engine::get().onTick(this);
+        sad::Engine::get().onTick(this, dt);
     }
 
     // Paused / resumed (pause button, Escape, or the window losing focus).
@@ -47,13 +47,17 @@ class $modify(SadPlayLayer, PlayLayer) {
         PlayLayer::destroyPlayer(player, object);
         if (!player) return;
 
-        if (player->m_isDead) {
-            sad::Engine::get().onPlayerHit(true);
+        bool died = player->m_isDead;
+        sad::Engine::get().onPlayerHit(died, object, m_levelEndAnimationStarted);
+        if (died) {
             sad::Engine::get().onStop();
         }
-        else if (!m_levelEndAnimationStarted) {
-            sad::Engine::get().onPlayerHit(false);   // survived: probably noclip
-        }
+    }
+
+    // The level's own time warp trigger. Its speed is expected, not a speedhack.
+    void updateTimeWarp(float timeWarp) {
+        PlayLayer::updateTimeWarp(timeWarp);
+        sad::Engine::get().onTimeWarp(timeWarp);
     }
 
     // Beat the level: undeafen.

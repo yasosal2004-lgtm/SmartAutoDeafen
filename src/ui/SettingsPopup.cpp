@@ -1,6 +1,7 @@
 #include "SettingsPopup.hpp"
 
 #include <algorithm>
+#include <string>
 
 #include "../game/Engine.hpp"
 #include "../game/GameApi.hpp"
@@ -42,11 +43,18 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
         char const* hint;
         bool value;
     };
+    // Under "Ignore noclip / speedhack" the window also tells what the mod sees right now,
+    // so a wrong detection can be noticed (it is shown even when the switch is off).
+    std::string cheatHint = "No deafen while a noclip or speedhack is detected.";
+    if (auto reason = Engine::get().cheatReason(); !reason.empty()) {
+        cheatHint = "Detected right now: " + reason;
+    }
+
     Entry entries[] = {
         {kTagModEnabled, "Mod enabled", "Turn the whole mod on or off.", modEnabled()},
         {kTagDeafenInPractice, "Deafen in practice", "Also deafen in practice mode.", deafenInPractice()},
         {kTagDeafenOnPause, "Deafen on pause", "Stay deafened in the pause menu.", deafenOnPause()},
-        {kTagIgnoreCheats, "Ignore noclip / speedhack", "No deafen while a noclip or speedhack is detected.", ignoreCheats()},
+        {kTagIgnoreCheats, "Ignore noclip / speedhack", cheatHint.c_str(), ignoreCheats()},
     };
 
     float y = kH - 60.f;

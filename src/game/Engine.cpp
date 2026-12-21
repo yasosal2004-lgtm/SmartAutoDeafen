@@ -3,6 +3,8 @@
 #include "Deafen.hpp"
 #include "GameApi.hpp"
 
+#include <cmath>
+
 using namespace geode::prelude;
 
 namespace sad {
@@ -16,6 +18,11 @@ void Engine::onLevelChanged() {
     onStop();
     m_paused = false;
     m_noclipSeen = false;
+    m_damageIgnored = false;
+    m_firstHitObject = nullptr;
+    m_speed.resetAll();
+    m_speed.setExpected(1.0);
+    m_lastFrame.reset();
     this->invalidateCache();
 }
 
@@ -41,12 +48,50 @@ std::vector<core::Slot> const& Engine::slotsFor(PlayLayer* layer) {
     return m_slots;
 }
 
+std::string Engine::cheatReason() const {
+    if (m_speed.detected()) return "speedhack";
+    if (m_noclipSeen) return "noclip";
+    if (m_damageIgnored) return "Ignore Damage";
+    return "";
+}
+
 bool Engine::cheatDetected() const {
-    return ignoreCheats() && (m_noclipSeen || speedhackActive());
+    return ignoreCheats() && !this->cheatReason().empty();
+}
+
+void Engine::resetSpeedCheck(PlayLayer* layer) {
+    m_speed.reset();
+    m_lastFrame.reset();
+    m_speedArmed = false;
+    m_speedStartX = (layer && layer->m_player1) ? layer->m_player1->getPositionX() : 0.f;
+}
+
+void Engine::updateSpeedCheck(PlayLayer* layer, float dt) {
+    auto now = std::chrono::steady_clock::now();
+
+    // The first frames of an attempt are not real gameplay yet: wait until the player has moved.
+    if (!m_speedArmed) {
+        float moved = std::fabs(layer->m_player1->getPositionX() - m_speedStartX);
+        if (moved >= 5.f) {
+            m_speedArmed = true;
+            m_speed.reset();
+        }
+        m_lastFrame = now;
+        return;
+    }
+
+    if (m_lastFrame) {
+        std::chrono::duration<double> elapsed = now - *m_lastFrame;
+        if (m_speed.add(elapsed.count(), static_cast<double>(dt)) && ignoreCheats()) {
+            log::info("Speedhack detected, Smart Auto Deafen will not deafen this attempt.");
+        }
+    }
+    m_lastFrame = now;
 }
 
 std::optional<Engine::Target> Engine::decide(PlayLayer* layer) {
     if (!layer || !modEnabled()) return std::nullopt;
+    if (layer->m_ignoreDamage) m_damageIgnored = true;
 
     auto* level = layer->m_level;
     if (!level || level->isPlatformer()) return std::nullopt;   // platformer levels have no percent
@@ -77,6 +122,13 @@ void Engine::onAttemptStart(PlayLayer* layer) {
     onStop();   // the previous attempt may have left us deafened
     m_paused = false;   // a restart from the pause menu also ends the pause
     m_finished = false;
+
+    // A new attempt starts clean: the checks begin again.
+    m_noclipSeen = false;
+    m_firstHitObject = nullptr;
+    m_damageIgnored = false;
+    m_speed.resetAll();
+    this->resetSpeedCheck(layer);
     if (!layer) return;
 
     m_start21 = currentPercent(layer, core::PercentMode::V21);
@@ -90,10 +142,13 @@ void Engine::onAttemptStart(PlayLayer* layer) {
     }
 }
 
-void Engine::onTick(PlayLayer* layer) {
+void Engine::onTick(PlayLayer* layer, float dt) {
     if (!layer || !m_attemptRunning || m_paused || m_finished) return;
     if (layer->m_levelEndAnimationStarted) return;
-    if (layer->m_player1 && layer->m_player1->m_isDead) return;
+    if (!layer->m_player1 || layer->m_player1->m_isDead) return;
+
+    if (layer->m_ignoreDamage) m_damageIgnored = true;
+    this->updateSpeedCheck(layer, dt);
 
     // Noclip or speedhack showed up in the middle of the attempt.
     if (cheatDetected()) {
@@ -128,6 +183,8 @@ void Engine::onStop() {
 
 void Engine::onPause() {
     m_paused = true;
+    m_speed.reset();      // a paused game is not a speedhack
+    m_lastFrame.reset();
     if (deafenOnPause()) return;    // the user wants to stay deafened in the pause menu
 
     if (m_deafened) {
@@ -139,6 +196,8 @@ void Engine::onPause() {
 
 void Engine::onResume() {
     m_paused = false;
+    m_speed.reset();
+    m_lastFrame.reset();
     if (m_pauseUndeafened) {
         m_pauseUndeafened = false;
         // Only remember the deafen if the key was really pressed.
@@ -188,13 +247,23 @@ void Engine::onConfigChanged() {
     }
 }
 
-void Engine::onPlayerHit(bool died) {
-    if (died) {
-        m_noclipSeen = false;   // a real death: noclip is not on
+void Engine::onPlayerHit(bool died, GameObject* object, bool levelEnding) {
+    m_speed.reset();    // death and respawn break the rhythm of the frames
+    m_lastFrame.reset();
+
+    // The game may call destroyPlayer once without a kill, so the first hazard is not enough.
+    // Touching a second, different hazard and still living means noclip (same idea as Blitzkrieg Tracker).
+    if (!m_firstHitObject) m_firstHitObject = object;
+    if (!m_noclipSeen && !died && !levelEnding && m_firstHitObject != object) {
+        m_noclipSeen = true;
+        if (ignoreCheats()) log::info("Noclip detected, Smart Auto Deafen will not deafen this attempt.");
     }
-    else if (m_attemptRunning) {
-        m_noclipSeen = true;    // touched a hazard and lived
-    }
+}
+
+void Engine::onTimeWarp(float speed) {
+    m_speed.setExpected(static_cast<double>(speed));
+    m_speed.reset();
+    m_lastFrame.reset();
 }
 
 }  // namespace sad

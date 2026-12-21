@@ -3,6 +3,7 @@
 // Pure C++ logic of Smart Auto Deafen. It does NOT depend on Geode or Geometry Dash,
 // so it can be unit-tested on any machine (see tests/).
 
+#include <deque>
 #include <map>
 #include <optional>
 #include <string>
@@ -104,5 +105,37 @@ bool shouldDeafen(SlotConfig const* cfg, float currentPercent);
 // Should we undeafen now (we are deafened since `deafenAt`)? Only if "Undeafen at %" is
 // really after the deafen point, otherwise the mod would mute and unmute you at once.
 bool shouldUndeafen(float deafenAt, float undeafenAt, float currentPercent);
+
+// --- speedhack detection ----------------------------------------------------
+
+// Compares real time with game time. At normal speed they run at the same pace; a speedhack
+// makes the game clock run faster or slower than the wall clock.
+// (The idea comes from Blitzkrieg Tracker, MIT. The code is written from scratch.)
+class SpeedSampler {
+public:
+    // Forget the collected frames (pause, death, time warp change, a long freeze...). Keeps the verdict.
+    void reset();
+
+    // New attempt: forget everything, including a previous verdict.
+    void resetAll();
+
+    // The speed the level itself asks for (time warp trigger). 1 normally.
+    void setExpected(double speed) { m_expected = speed; }
+
+    // One frame: how much real time passed and how much game time was added.
+    // Returns true once a speedhack is detected, and keeps returning true until resetAll().
+    bool add(double realDelta, double gameDelta);
+
+    bool detected() const { return m_detected; }
+
+private:
+    std::deque<double> m_real;
+    std::deque<double> m_game;
+    double m_realSum = 0.0;
+    double m_gameSum = 0.0;
+    int m_violations = 0;
+    double m_expected = 1.0;
+    bool m_detected = false;
+};
 
 }  // namespace sad::core

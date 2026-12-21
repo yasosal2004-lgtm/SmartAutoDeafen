@@ -5,7 +5,7 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.3.0",
+	"version": "v0.3.1",
 	"developer": "Danikcopper",
 	"description": "Auto deafen that remembers the percent for every startpos.",
 	"tags": [
@@ -40,7 +40,7 @@
 		"ignore-cheats": {
 			"type": "bool",
 			"name": "Ignore noclip / speedhack",
-			"description": "Do not deafen while a speedhack or a noclip is detected. Speedhack is reliable. Noclip is only noticed after you touch a hazard and survive, so the first hit may come too late.",
+			"description": "Do not deafen while a speedhack, a noclip or the game's Ignore Damage option is detected. Speedhack is found by comparing real time with game time. Noclip is found when you touch two different hazards and do not die, so it is noticed only after the second hit. The Settings window shows what is detected right now.",
 			"default": false
 		},
 		"undeafen-at": {
