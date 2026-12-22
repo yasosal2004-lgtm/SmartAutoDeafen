@@ -11,7 +11,7 @@ namespace sad {
 
 namespace {
 constexpr float kW = 340.f;
-constexpr float kH = 190.f;
+constexpr float kH = 170.f;
 }  // namespace
 
 KeyComboPopup* KeyComboPopup::create(std::function<void()> onSaved) {
@@ -30,18 +30,16 @@ bool KeyComboPopup::init(std::function<void()> onSaved) {
     m_onSaved = std::move(onSaved);
 
     m_mainLayer->addChild(ui::makeLabel(
-        "Press the key, or several keys together.", "chatFont.fnt", 0.6f, {0.5f, 0.5f}, {kW / 2.f, kH - 52.f}
+        "Press a key or a combination", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kW / 2.f, kH - 50.f}
     ));
 
     // Starts with the key that is saved now.
     m_combo = deafenCombo();
-    m_comboLabel = ui::makeLabel("", "bigFont.fnt", 0.6f, {0.5f, 0.5f}, {kW / 2.f, kH / 2.f});
+    m_mainLayer->addChild(ui::makeValueBox({kW - 60.f, 34.f}, {kW / 2.f, kH / 2.f - 2.f}));
+    m_comboLabel = ui::makeLabel("", "bigFont.fnt", 0.6f, {0.5f, 0.5f}, {kW / 2.f, kH / 2.f - 2.f});
     m_mainLayer->addChild(m_comboLabel);
     this->updateLabel();
 
-    m_mainLayer->addChild(ui::makeLabel(
-        "In Discord, set the same keys for Toggle Deafen.", "chatFont.fnt", 0.5f, {0.5f, 0.5f}, {kW / 2.f, 62.f}
-    ));
 
     auto save = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Save", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.8f),
@@ -81,7 +79,7 @@ void KeyComboPopup::updateLabel() {
     m_comboLabel->setString(comboName(m_combo).c_str());
     // Long combinations must not stick out of the window.
     m_comboLabel->setScale(0.6f);
-    float maxWidth = kW - 40.f;
+    float maxWidth = kW - 80.f;
     float width = m_comboLabel->getContentSize().width * m_comboLabel->getScale();
     if (width > maxWidth) m_comboLabel->setScale(0.6f * maxWidth / width);
 }

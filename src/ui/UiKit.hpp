@@ -48,7 +48,7 @@ inline geode::ScrollLayer* addScrollList(
 
     auto background = CCScale9Sprite::create("square02b_001.png");
     background->setColor({0, 0, 0});
-    background->setOpacity(110);
+    background->setOpacity(80);
     background->setContentSize(size);
     background->setAnchorPoint({0.f, 0.f});
     background->setPosition(position);
@@ -70,10 +70,33 @@ inline geode::ScrollLayer* addScrollList(
     return scroll;
 }
 
-// Every other row slightly lighter, so long lists are easier to read.
+// The two brown colors of Geometry Dash's own lists (level list, leaderboards).
 inline cocos2d::CCLayerColor* makeRowBackground(size_t index, float width, float height) {
-    GLubyte alpha = index % 2 == 0 ? 28 : 12;
-    return cocos2d::CCLayerColor::create(cocos2d::ccColor4B{255, 255, 255, alpha}, width, height);
+    auto color = index % 2 == 0 ? cocos2d::ccColor4B{161, 88, 44, 255} : cocos2d::ccColor4B{194, 114, 62, 255};
+    return cocos2d::CCLayerColor::create(color, width, height);
+}
+
+// The round "i" button of the game. Opens a normal GD alert with the text.
+inline CCMenuItemSpriteExtra* makeInfoButton(std::string title, std::string text) {
+    auto button = geode::cocos::CCMenuItemExt::createSpriteExtra(
+        cocos2d::CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png"),
+        [title = std::move(title), text = std::move(text)](auto) {
+            FLAlertLayer::create(title.c_str(), text, "OK")->show();
+        }
+    );
+    button->setScale(0.55f);
+    button->m_baseScale = 0.55f;
+    return button;
+}
+
+// A dark rounded box, like the ones the game puts behind values.
+inline cocos2d::extension::CCScale9Sprite* makeValueBox(cocos2d::CCSize size, cocos2d::CCPoint center) {
+    auto box = cocos2d::extension::CCScale9Sprite::create("square02b_001.png");
+    box->setColor({0, 0, 0});
+    box->setOpacity(90);
+    box->setContentSize(size);
+    box->setPosition(center);
+    return box;
 }
 
 }  // namespace sad::ui

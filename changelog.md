@@ -1,3 +1,10 @@
+# v0.4.0
+
+- New look: the game's own green settings button, GD-style brown lists, round pause button with the mod icon, mod logo.
+- Explanations moved from text lines into the game's "i" buttons.
+- Simpler headers ("%" and "Deafen"), the Preview window is now called "Percentages".
+- The pause button goes into the right button column of the pause menu (needs the Node IDs mod, installed automatically).
+
 # v0.3.1
 
 - Fix: "Ignore noclip / speedhack" blocked the mod even with no cheats. The detection is rewritten (same idea as Blitzkrieg Tracker):

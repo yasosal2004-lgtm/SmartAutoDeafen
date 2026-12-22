@@ -14,8 +14,8 @@ namespace sad {
 
 namespace {
 constexpr float kW = 340.f;
-constexpr float kH = 296.f;
-constexpr float kRowStep = 38.f;
+constexpr float kH = 262.f;
+constexpr float kRowStep = 32.f;
 constexpr int kTagModEnabled = 1;
 constexpr int kTagDeafenInPractice = 2;
 constexpr int kTagDeafenOnPause = 3;
@@ -37,50 +37,67 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
     this->setTitle("Settings");
     m_onPercentsChanged = std::move(onPercentsChanged);
 
+    // What the cheat check sees right now is added to its "i" text, so a wrong detection can be noticed.
+    std::string cheatInfo =
+        "Do not deafen while a speedhack, a noclip or the game's Ignore Damage option is detected.\n\n"
+        "Noclip is noticed only after you touch two hazards without dying.";
+    if (auto reason = Engine::get().cheatReason(); !reason.empty()) {
+        cheatInfo += "\n\n<cr>Detected right now: " + reason + "</c>";
+    }
+
     struct Entry {
         int tag;
         char const* title;
-        char const* hint;
+        std::string info;
         bool value;
     };
-    // Under "Ignore noclip / speedhack" the window also tells what the mod sees right now,
-    // so a wrong detection can be noticed (it is shown even when the switch is off).
-    std::string cheatHint = "No deafen while a noclip or speedhack is detected.";
-    if (auto reason = Engine::get().cheatReason(); !reason.empty()) {
-        cheatHint = "Detected right now: " + reason;
-    }
-
     Entry entries[] = {
-        {kTagModEnabled, "Mod enabled", "Turn the whole mod on or off.", modEnabled()},
+        {kTagModEnabled, "Enabled", "Turns the whole mod on or off.", modEnabled()},
         {kTagDeafenInPractice, "Deafen in practice", "Also deafen in practice mode.", deafenInPractice()},
-        {kTagDeafenOnPause, "Deafen on pause", "Stay deafened in the pause menu.", deafenOnPause()},
-        {kTagIgnoreCheats, "Ignore noclip / speedhack", cheatHint.c_str(), ignoreCheats()},
+        {kTagDeafenOnPause, "Deafen on pause",
+            "Stay deafened while the game is paused. When off, pausing gives the sound back until you resume.",
+            deafenOnPause()},
+        {kTagIgnoreCheats, "Ignore noclip / speedhack", cheatInfo, ignoreCheats()},
     };
 
-    float y = kH - 60.f;
+    constexpr float kLeft = 30.f;
+    float y = kH - 58.f;
     for (auto const& entry : entries) {
         auto toggler = CCMenuItemToggler::createWithStandardSprites(
             this, menu_selector(SettingsPopup::onToggle), 0.7f
         );
         toggler->setTag(entry.tag);
         toggler->toggle(entry.value);
-        toggler->setPosition({34.f, y});
+        toggler->setPosition({kLeft, y});
         m_buttonMenu->addChild(toggler);
 
-        m_mainLayer->addChild(ui::makeLabel(entry.title, "bigFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y + 7.f}));
-        m_mainLayer->addChild(ui::makeLabel(entry.hint, "chatFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y - 9.f}));
+        auto label = ui::makeLabel(entry.title, "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kLeft + 22.f, y});
+        m_mainLayer->addChild(label);
+
+        auto info = ui::makeInfoButton(entry.title, entry.info);
+        info->setPosition({kLeft + 22.f + label->getScaledContentSize().width + 12.f, y + 1.f});
+        m_buttonMenu->addChild(info);
         y -= kRowStep;
     }
 
-    // Undeafen at %: the sound comes back at this percent (100 = at the end of the level).
-    m_mainLayer->addChild(ui::makeLabel("Undeafen at %", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y + 7.f}));
-    m_mainLayer->addChild(ui::makeLabel("Sound comes back here. 100 = level end.", "chatFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y - 9.f}));
+    y -= 6.f;
 
-    auto undeafenInput = TextInput::create(70.f, "100", "bigFont.fnt");
+    // Undeafen at %
+    auto undeafenLabel = ui::makeLabel("Undeafen at", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kLeft - 10.f, y});
+    m_mainLayer->addChild(undeafenLabel);
+    auto undeafenInfo = ui::makeInfoButton(
+        "Undeafen at",
+        "The sound comes back at this percent. 100 = at the end of the level.\n\n"
+        "It has to be higher than Deafen of the startpos. You are always undeafened when you die."
+    );
+    undeafenInfo->setPosition({kLeft - 10.f + undeafenLabel->getScaledContentSize().width + 12.f, y + 1.f});
+    m_buttonMenu->addChild(undeafenInfo);
+
+    auto undeafenInput = TextInput::create(64.f, "100", "bigFont.fnt");
     undeafenInput->setFilter("0123456789.");
     undeafenInput->setMaxCharCount(6);
-    undeafenInput->setScale(0.8f);
-    undeafenInput->setPosition({kW - 76.f, y});
+    undeafenInput->setScale(0.75f);
+    undeafenInput->setPosition({kW - 62.f, y});
     undeafenInput->setString(ui::formatNumber(undeafenAt()));
     undeafenInput->setCallback([](std::string const& text) {
         auto value = ui::parsePercent(text);
@@ -89,18 +106,16 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
         Mod::get()->setSettingValue<double>("undeafen-at", percent);
     });
     m_mainLayer->addChild(undeafenInput);
-    m_mainLayer->addChild(ui::makeLabel("%", "bigFont.fnt", 0.5f, {0.f, 0.5f}, {kW - 38.f, y}));
-    y -= kRowStep;
+    m_mainLayer->addChild(ui::makeLabel("%", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kW - 34.f, y}));
+    y -= kRowStep + 2.f;
 
-    // Percentages -> Edit (opens Preview, where the Start % of every startpos can be changed)
-    m_mainLayer->addChild(ui::makeLabel("Percentages", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y + 7.f}));
-    m_mainLayer->addChild(ui::makeLabel("2.1 / 2.2 and Start % of each startpos.", "chatFont.fnt", 0.45f, {0.f, 0.5f}, {58.f, y - 9.f}));
-
+    // Percentages -> Edit
+    m_mainLayer->addChild(ui::makeLabel("Percentages", "bigFont.fnt", 0.45f, {0.f, 0.5f}, {kLeft - 10.f, y}));
     auto edit = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Edit", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.7f),
+        ButtonSprite::create("Edit", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.65f),
         this, menu_selector(SettingsPopup::onEdit)
     );
-    edit->setPosition({kW - 56.f, y});
+    edit->setPosition({kW - 52.f, y});
     m_buttonMenu->addChild(edit);
 
     return true;

@@ -8,12 +8,13 @@ using namespace geode::prelude;
 namespace sad {
 
 namespace {
-constexpr float kW = 420.f;
-constexpr float kH = 300.f;
-constexpr float kListX = 20.f;
-constexpr float kListY = 62.f;
-constexpr float kListW = 370.f;
-constexpr float kListH = 150.f;
+constexpr float kW = 400.f;
+constexpr float kH = 290.f;
+constexpr float kListX = 22.f;
+constexpr float kListY = 58.f;
+constexpr float kListW = 342.f;
+constexpr float kListH = 160.f;
+constexpr float kColStart = 175.f;
 constexpr float kRowH = 32.f;
 constexpr int kTagMode21 = 21;
 constexpr int kTagMode22 = 22;
@@ -31,7 +32,7 @@ PreviewPopup* PreviewPopup::create(std::function<void()> onChanged) {
 
 bool PreviewPopup::init(std::function<void()> onChanged) {
     if (!Popup::init(kW, kH)) return false;
-    this->setTitle("Preview");
+    this->setTitle("Percentages");
 
     auto layer = PlayLayer::get();
     if (!layer || !layer->m_level) return false;
@@ -50,7 +51,7 @@ bool PreviewPopup::init(std::function<void()> onChanged) {
         ButtonSprite::create("Confirm", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.8f),
         this, menu_selector(PreviewPopup::onConfirm)
     );
-    confirm->setPosition({kW / 2.f, 30.f});
+    confirm->setPosition({kW / 2.f, 28.f});
     m_buttonMenu->addChild(confirm);
 
     this->rebuild();
@@ -63,50 +64,36 @@ void PreviewPopup::rebuild() {
 
     bool is22 = m_cfg.mode == core::PercentMode::V22;
 
-    // Mode switch: 2.1 % / 2.2 %
-    m_content->addChild(ui::makeLabel("Percentage mode", "goldFont.fnt", 0.6f, {0.f, 0.5f}, {kListX, kH - 56.f}));
-
+    // 2.1 / 2.2 switch, centered under the title
     auto modeMenu = CCMenu::create();
     modeMenu->setPosition({0.f, 0.f});
     modeMenu->setContentSize({kW, kH});
     struct ModeButton { char const* text; int tag; bool selected; float x; };
     ModeButton buttons[] = {
-        {"2.1 %", kTagMode21, !is22, kW - 130.f},
-        {"2.2 %", kTagMode22, is22, kW - 60.f},
+        {"2.1", kTagMode21, !is22, kW / 2.f - 38.f},
+        {"2.2", kTagMode22, is22, kW / 2.f + 38.f},
     };
     for (auto const& b : buttons) {
         auto sprite = ButtonSprite::create(
-            b.text, 0, 0, "goldFont.fnt", b.selected ? "GJ_button_01.png" : "GJ_button_04.png", 0.f, 0.7f
+            b.text, 50, true, "goldFont.fnt", b.selected ? "GJ_button_01.png" : "GJ_button_04.png", 0.f, 0.75f
         );
         auto item = CCMenuItemSpriteExtra::create(sprite, this, menu_selector(PreviewPopup::onMode));
         item->setTag(b.tag);
-        item->setPosition({b.x, kH - 56.f});
+        item->setPosition({b.x, kH - 54.f});
         modeMenu->addChild(item);
     }
     m_content->addChild(modeMenu);
 
-    // Header
-    int startposCount = static_cast<int>(m_slots.size()) - 1;
     m_content->addChild(ui::makeLabel(
-        fmt::format("{} startpos found", startposCount), "chatFont.fnt", 0.6f, {0.f, 0.5f}, {kListX + 10.f, kListY + kListH + 14.f}
-    ));
-    m_content->addChild(ui::makeLabel(
-        is22 ? "Start % (2.2)" : "Start % (2.1)", "goldFont.fnt", 0.45f, {0.f, 0.5f}, {kListX + 175.f, kListY + kListH + 14.f}
+        "%", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kListX + kColStart, kListY + kListH + 12.f}
     ));
 
-    // List
     auto scroll = ui::addScrollList(m_content, {kListX, kListY}, {kListW, kListH});
     for (size_t i = 0; i < m_slots.size(); ++i) {
         scroll->m_contentLayer->addChild(this->makeRow(i, kListW));
     }
     scroll->m_contentLayer->updateLayout();
     scroll->moveToTop();
-
-    if (startposCount == 0) {
-        m_content->addChild(ui::makeLabel(
-            "No startpos in this level, only \"From 0\" can be used.", "chatFont.fnt", 0.5f, {0.5f, 0.5f}, {kW / 2.f, kListY - 12.f}
-        ));
-    }
 }
 
 CCNode* PreviewPopup::makeRow(size_t index, float width) {
@@ -123,8 +110,7 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
 
     // "From 0" is always 0, nothing to edit.
     if (isZero) {
-        auto zero = ui::makeLabel("0%", "bigFont.fnt", 0.4f, {0.f, 0.5f}, {175.f, kRowH / 2.f});
-        zero->setColor({170, 170, 170});
+        auto zero = ui::makeLabel("0%", "bigFont.fnt", 0.4f, {0.5f, 0.5f}, {kColStart, kRowH / 2.f});
         row->addChild(zero);
         return row;
     }
@@ -140,7 +126,7 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
         m_editInput->setFilter("0123456789.");
         m_editInput->setMaxCharCount(6);
         m_editInput->setScale(0.75f);
-        m_editInput->setPosition({215.f, kRowH / 2.f});
+        m_editInput->setPosition({kColStart, kRowH / 2.f});
         m_editInput->setString(ui::formatNumber(current));
         row->addChild(m_editInput);
 
@@ -161,17 +147,17 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
         menu->addChild(cross);
     } else {
         float start = core::effectiveStart(slot, slotCfg, m_cfg.mode);
-        auto label = ui::makeLabel(ui::formatNumber(start) + "%", "bigFont.fnt", 0.4f, {0.f, 0.5f}, {175.f, kRowH / 2.f});
+        auto label = ui::makeLabel(ui::formatNumber(start) + "%", "bigFont.fnt", 0.4f, {0.5f, 0.5f}, {kColStart, kRowH / 2.f});
         if (core::hasManualStart(slotCfg, m_cfg.mode)) label->setColor({120, 255, 120});
         row->addChild(label);
 
         auto pencil = CCMenuItemSpriteExtra::create(
             CCSprite::create("pencil.png"_spr), this, menu_selector(PreviewPopup::onPencil)
         );
-        pencil->setScale(0.42f);
-        pencil->m_baseScale = 0.42f;
+        pencil->setScale(0.38f);
+        pencil->m_baseScale = 0.38f;
         pencil->setTag(static_cast<int>(index));
-        pencil->setPosition({width - 30.f, kRowH / 2.f});
+        pencil->setPosition({kColStart + 52.f, kRowH / 2.f});
         menu->addChild(pencil);
     }
 

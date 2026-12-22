@@ -5,9 +5,9 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.3.1",
+	"version": "v0.4.0",
 	"developer": "Danikcopper",
-	"description": "Auto deafen that remembers the percent for every startpos.",
+	"description": "Auto deafen with its own percent for every startpos.",
 	"tags": [
 		"gameplay",
 		"utility",
@@ -51,5 +51,8 @@
 			"min": 1.0,
 			"max": 100.0
 		}
+	},
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.0"
 	}
 }
