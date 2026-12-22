@@ -18,8 +18,8 @@ class $modify(SadPauseLayer, PauseLayer) {
 
         // The right column of small buttons in the pause menu (named by the Node IDs mod).
         if (auto menu = this->getChildByIDRecursive("right-button-menu")) {
-            button->setScale(0.8f);
-            button->m_baseScale = 0.8f;
+            button->setScale(0.7f);
+            button->m_baseScale = 0.7f;
             menu->addChild(button);
             menu->updateLayout();
             return;
@@ -27,8 +27,8 @@ class $modify(SadPauseLayer, PauseLayer) {
 
         // Fallback if the menu was not found: bottom right corner.
         log::warn("PauseLayer: right-button-menu not found, the button goes to the corner.");
-        button->setScale(0.7f);
-        button->m_baseScale = 0.7f;
+        button->setScale(0.62f);
+        button->m_baseScale = 0.62f;
         auto winSize = CCDirector::get()->getWinSize();
         auto menu = CCMenu::create();
         menu->setPosition({0.f, 0.f});

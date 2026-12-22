@@ -200,6 +200,21 @@ void testSpeedSampler() {
     for (int i = 0; i < 100; ++i) CHECK(!freeze.add(frame, frame));
 }
 
+void testManualSameAsAuto() {
+    using namespace sad::core;
+    Slot slot;
+    slot.auto21 = 22.62f;
+    slot.auto22 = 23.1f;
+    SlotConfig cfg;
+    cfg.start21 = 22.62f;
+    CHECK(!hasManualStart(slot, &cfg, PercentMode::V21));   // typed back the same number
+    cfg.start21 = 22.621f;
+    CHECK(!hasManualStart(slot, &cfg, PercentMode::V21));   // same when shown with two decimals
+    cfg.start21 = 25.f;
+    CHECK(hasManualStart(slot, &cfg, PercentMode::V21));
+    CHECK(!hasManualStart(slot, &cfg, PercentMode::V22));
+}
+
 int main() {
     testBuildSlots();
     testSerializeRoundTrip();
@@ -210,6 +225,7 @@ int main() {
     testCombo();
     testShouldUndeafen();
     testSpeedSampler();
+    testManualSameAsAuto();
 
     if (g_failed) {
         std::printf("%d check(s) failed\n", g_failed);

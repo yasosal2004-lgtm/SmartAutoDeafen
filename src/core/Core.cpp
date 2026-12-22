@@ -170,6 +170,17 @@ bool hasManualStart(SlotConfig const* cfg, PercentMode mode) {
     return mode == PercentMode::V22 ? cfg->start22.has_value() : cfg->start21.has_value();
 }
 
+bool sameAsAuto(Slot const& slot, PercentMode mode, float value) {
+    // The windows show two decimals, so what looks the same is the same.
+    return std::lround(autoStart(slot, mode) * 100.f) == std::lround(value * 100.f);
+}
+
+bool hasManualStart(Slot const& slot, SlotConfig const* cfg, PercentMode mode) {
+    if (!hasManualStart(cfg, mode)) return false;
+    float manual = mode == PercentMode::V22 ? *cfg->start22 : *cfg->start21;
+    return !sameAsAuto(slot, mode, manual);
+}
+
 float effectiveStart(Slot const& slot, SlotConfig const* cfg, PercentMode mode) {
     if (cfg) {
         auto const& manual = mode == PercentMode::V22 ? cfg->start22 : cfg->start21;

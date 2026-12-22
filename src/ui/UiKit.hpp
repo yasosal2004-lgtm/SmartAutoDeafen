@@ -61,10 +61,18 @@ inline geode::ScrollLayer* addScrollList(
     scroll->m_contentLayer->setLayout(geode::ScrollLayer::createDefaultListLayout());
     parent->addChild(scroll);
 
+    // Frame around the list, drawn over the rows' edges.
+    constexpr float kFramePad = 4.f;
+    auto frame = CCScale9Sprite::create("list-border.png"_spr);
+    frame->setContentSize({size.width + kFramePad * 2.f, size.height + kFramePad * 2.f});
+    frame->setAnchorPoint({0.f, 0.f});
+    frame->setPosition({position.x - kFramePad, position.y - kFramePad});
+    parent->addChild(frame, 5);
+
     auto scrollbar = geode::Scrollbar::create(scroll);
     scrollbar->ignoreAnchorPointForPosition(false);
     scrollbar->setAnchorPoint({0.5f, 0.5f});
-    scrollbar->setPosition({position.x + size.width + 12.f, position.y + size.height / 2.f});
+    scrollbar->setPosition({position.x + size.width + 16.f, position.y + size.height / 2.f});
     parent->addChild(scrollbar);
 
     return scroll;

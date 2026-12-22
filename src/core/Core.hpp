@@ -93,6 +93,10 @@ float effectiveStart(Slot const& slot, SlotConfig const* cfg, PercentMode mode);
 
 // True if the user typed their own Start % for this slot in this mode.
 bool hasManualStart(SlotConfig const* cfg, PercentMode mode);
+// Same, but a manual value equal to the startpos's own percent (to 0.01) does not count:
+// typing the old number back is the same as going back to automatic.
+bool hasManualStart(Slot const& slot, SlotConfig const* cfg, PercentMode mode);
+bool sameAsAuto(Slot const& slot, PercentMode mode, float value);
 
 // Which slot does a run that began at `runStartPercent` belong to?
 // It is the slot with the biggest Start % that is not above the run's start.

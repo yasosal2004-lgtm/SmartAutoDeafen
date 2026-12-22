@@ -9,11 +9,11 @@ namespace sad {
 
 namespace {
 constexpr float kW = 400.f;
-constexpr float kH = 290.f;
-constexpr float kListX = 22.f;
-constexpr float kListY = 58.f;
-constexpr float kListW = 342.f;
-constexpr float kListH = 160.f;
+constexpr float kH = 300.f;
+constexpr float kListX = 24.f;
+constexpr float kListY = 52.f;
+constexpr float kListW = 336.f;
+constexpr float kListH = 148.f;
 constexpr float kColStart = 175.f;
 constexpr float kRowH = 32.f;
 constexpr int kTagMode21 = 21;
@@ -51,7 +51,7 @@ bool PreviewPopup::init(std::function<void()> onChanged) {
         ButtonSprite::create("Confirm", 0, 0, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.8f),
         this, menu_selector(PreviewPopup::onConfirm)
     );
-    confirm->setPosition({kW / 2.f, 28.f});
+    confirm->setPosition({kW / 2.f, 25.f});
     m_buttonMenu->addChild(confirm);
 
     this->rebuild();
@@ -85,7 +85,7 @@ void PreviewPopup::rebuild() {
     m_content->addChild(modeMenu);
 
     m_content->addChild(ui::makeLabel(
-        "%", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kListX + kColStart, kListY + kListH + 12.f}
+        "%", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kListX + kColStart, kListY + kListH + 17.f}
     ));
 
     auto scroll = ui::addScrollList(m_content, {kListX, kListY}, {kListW, kListH});
@@ -148,16 +148,16 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
     } else {
         float start = core::effectiveStart(slot, slotCfg, m_cfg.mode);
         auto label = ui::makeLabel(ui::formatNumber(start) + "%", "bigFont.fnt", 0.4f, {0.5f, 0.5f}, {kColStart, kRowH / 2.f});
-        if (core::hasManualStart(slotCfg, m_cfg.mode)) label->setColor({120, 255, 120});
+        if (core::hasManualStart(slot, slotCfg, m_cfg.mode)) label->setColor({120, 255, 120});
         row->addChild(label);
 
         auto pencil = CCMenuItemSpriteExtra::create(
             CCSprite::create("pencil.png"_spr), this, menu_selector(PreviewPopup::onPencil)
         );
-        pencil->setScale(0.38f);
-        pencil->m_baseScale = 0.38f;
+        pencil->setScale(0.75f);
+        pencil->m_baseScale = 0.75f;
         pencil->setTag(static_cast<int>(index));
-        pencil->setPosition({kColStart + 52.f, kRowH / 2.f});
+        pencil->setPosition({kColStart + 62.f, kRowH / 2.f});
         menu->addChild(pencil);
     }
 
@@ -202,7 +202,10 @@ void PreviewPopup::onApply(CCObject*) {
     if (text.empty()) {
         manual.reset();     // empty = back to the percent taken from the startpos
     } else if (auto value = ui::parsePercent(text)) {
-        manual = core::clampPercent(*value);
+        float clamped = core::clampPercent(*value);
+        // The startpos's own number typed back: same as automatic, so it is not green any more.
+        if (core::sameAsAuto(m_slots[m_editIndex], m_cfg.mode, clamped)) manual.reset();
+        else manual = clamped;
     } else {
         return;             // not a number, keep editing
     }

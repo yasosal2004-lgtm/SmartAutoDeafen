@@ -1,3 +1,10 @@
+# v0.4.1
+
+- Bigger pencil, slightly smaller pause button.
+- A Start % typed back to the startpos's own number is no longer green (it counts as automatic again).
+- More space between headers, buttons and lists, so text no longer touches other parts of the window.
+- Lists have a dark frame around them.
+
 # v0.4.0
 
 - New look: the game's own green settings button, GD-style brown lists, round pause button with the mod icon, mod logo.

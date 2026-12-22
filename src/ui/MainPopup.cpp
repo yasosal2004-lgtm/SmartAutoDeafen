@@ -11,11 +11,11 @@ namespace sad {
 
 namespace {
 constexpr float kPopupW = 420.f;
-constexpr float kPopupH = 262.f;
-constexpr float kListX = 22.f;
-constexpr float kListY = 20.f;
-constexpr float kListW = 362.f;
-constexpr float kListH = 160.f;
+constexpr float kPopupH = 272.f;
+constexpr float kListX = 24.f;
+constexpr float kListY = 22.f;
+constexpr float kListW = 356.f;
+constexpr float kListH = 146.f;
 constexpr float kRowH = 32.f;
 
 // Column centers inside a row (headers use the same numbers).
@@ -24,7 +24,7 @@ constexpr float kColStart = 160.f;
 constexpr float kColDeafen = 255.f;
 constexpr float kColActive = kListW - 30.f;
 
-constexpr float kKeyRowY = kPopupH - 52.f;
+constexpr float kKeyRowY = kPopupH - 60.f;
 constexpr float kKeyBoxW = 150.f;
 }  // namespace
 
@@ -80,7 +80,7 @@ bool MainPopup::init() {
     m_buttonMenu->addChild(setKey);
 
     // Column headers, only where a column needs one.
-    float headerY = kListY + kListH + 12.f;
+    float headerY = kListY + kListH + 16.f;
     m_mainLayer->addChild(ui::makeLabel("%", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kListX + kColStart, headerY}));
     m_mainLayer->addChild(ui::makeLabel("Deafen", "goldFont.fnt", 0.55f, {0.5f, 0.5f}, {kListX + kColDeafen, headerY}));
 
@@ -133,7 +133,7 @@ CCNode* MainPopup::makeRow(size_t index, float width) {
     auto startLabel = ui::makeLabel(
         ui::formatNumber(start) + "%", "bigFont.fnt", 0.4f, {0.5f, 0.5f}, {kColStart, kRowH / 2.f}
     );
-    if (core::hasManualStart(slotCfg, m_cfg.mode)) startLabel->setColor({120, 255, 120});
+    if (core::hasManualStart(slot, slotCfg, m_cfg.mode)) startLabel->setColor({120, 255, 120});
     row->addChild(startLabel);
 
     // Deafen at %

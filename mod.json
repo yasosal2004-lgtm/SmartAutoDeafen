@@ -5,7 +5,7 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.4.0",
+	"version": "v0.4.1",
 	"developer": "Danikcopper",
 	"description": "Auto deafen with its own percent for every startpos.",
 	"tags": [
