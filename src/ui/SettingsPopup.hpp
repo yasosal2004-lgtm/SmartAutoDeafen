@@ -6,7 +6,7 @@
 
 namespace sad {
 
-// "Settings" window: Mod enabled, Deafen in practice, Deafen on pause, Ignore noclip / speedhack, Undeafen at %, and the "Edit" button that opens Preview.
+// "Settings" window: Mod enabled, Deafen in practice, Deafen on pause, Speedhack detection, Undeafen at %, and the "Edit" button that opens Percentages.
 class SettingsPopup : public geode::Popup {
 public:
     // `onPercentsChanged` is called when the Preview window changed a Start %.

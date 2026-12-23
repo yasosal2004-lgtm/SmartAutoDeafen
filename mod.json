@@ -5,7 +5,7 @@
 	},
 	"id": "danikcopper.smart-auto-deafen",
 	"name": "Smart Auto Deafen",
-	"version": "v0.4.1",
+	"version": "v0.4.2",
 	"developer": "Danikcopper",
 	"description": "Auto deafen with its own percent for every startpos.",
 	"tags": [
@@ -39,8 +39,8 @@
 		},
 		"ignore-cheats": {
 			"type": "bool",
-			"name": "Ignore noclip / speedhack",
-			"description": "Do not deafen while a speedhack, a noclip or the game's Ignore Damage option is detected. Speedhack is found by comparing real time with game time. Noclip is found when you touch two different hazards and do not die, so it is noticed only after the second hit. The Settings window shows what is detected right now.",
+			"name": "Speedhack detection",
+			"description": "Do not deafen while a speedhack changes the speed of the game. Speed changes made by the level itself are allowed.",
 			"default": false
 		},
 		"undeafen-at": {

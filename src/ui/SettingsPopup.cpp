@@ -6,6 +6,7 @@
 #include "../game/Engine.hpp"
 #include "../game/GameApi.hpp"
 #include "PreviewPopup.hpp"
+#include "PlainInput.hpp"
 #include "UiKit.hpp"
 
 using namespace geode::prelude;
@@ -39,8 +40,8 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
 
     // What the cheat check sees right now is added to its "i" text, so a wrong detection can be noticed.
     std::string cheatInfo =
-        "Do not deafen while a speedhack, a noclip or the game's Ignore Damage option is detected.\n\n"
-        "Noclip is noticed only after you touch two hazards without dying.";
+        "Do not deafen while a speedhack changes the speed of the game.\n\n"
+        "Speed changes made by the level itself are allowed.";
     if (auto reason = Engine::get().cheatReason(); !reason.empty()) {
         cheatInfo += "\n\n<cr>Detected right now: " + reason + "</c>";
     }
@@ -57,7 +58,7 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
         {kTagDeafenOnPause, "Deafen on pause",
             "Stay deafened while the game is paused. When off, pausing gives the sound back until you resume.",
             deafenOnPause()},
-        {kTagIgnoreCheats, "Ignore noclip / speedhack", cheatInfo, ignoreCheats()},
+        {kTagIgnoreCheats, "Speedhack detection", cheatInfo, ignoreCheats()},
     };
 
     constexpr float kLeft = 30.f;
@@ -93,7 +94,7 @@ bool SettingsPopup::init(std::function<void()> onPercentsChanged) {
     undeafenInfo->setPosition({kLeft - 10.f + undeafenLabel->getScaledContentSize().width + 12.f, y + 1.f});
     m_buttonMenu->addChild(undeafenInfo);
 
-    auto undeafenInput = TextInput::create(64.f, "100", "bigFont.fnt");
+    auto undeafenInput = ui::PlainInput::create(64.f, "100", "bigFont.fnt");
     undeafenInput->setFilter("0123456789.");
     undeafenInput->setMaxCharCount(6);
     undeafenInput->setScale(0.75f);

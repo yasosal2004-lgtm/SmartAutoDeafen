@@ -1,3 +1,9 @@
+# v0.4.2
+
+- Text fields: no right-click menu (Select All, Clear...) and no text selection (double click, dragging, Ctrl+A).
+- "Ignore noclip / speedhack" is now "Speedhack detection". Noclip and Ignore Damage are no longer checked.
+- Editing a Start %: the check mark is replaced by a "Save" button, so it is not confused with the on/off checkbox.
+
 # v0.4.1
 
 - Bigger pencil, slightly smaller pause button.

@@ -3,6 +3,7 @@
 #include "../game/GameApi.hpp"
 #include "KeyComboPopup.hpp"
 #include "SettingsPopup.hpp"
+#include "PlainInput.hpp"
 #include "UiKit.hpp"
 
 using namespace geode::prelude;
@@ -137,7 +138,7 @@ CCNode* MainPopup::makeRow(size_t index, float width) {
     row->addChild(startLabel);
 
     // Deafen at %
-    auto input = TextInput::create(70.f, "-", "bigFont.fnt");
+    auto input = ui::PlainInput::create(70.f, "-", "bigFont.fnt");
     input->setFilter("0123456789.");
     input->setMaxCharCount(6);
     input->setScale(0.75f);

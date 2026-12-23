@@ -43,14 +43,13 @@ public:
     // Start %, 2.1/2.2, or a switch in Settings). The running attempt is re-checked right away.
     void onConfigChanged();
 
-    // PlayLayer::destroyPlayer finished. `died`: the player really died.
-    // Touching two different hazards without dying means noclip is on.
-    void onPlayerHit(bool died, GameObject* object, bool levelEnding);
+    // PlayLayer::destroyPlayer finished (a hit or a death).
+    void onPlayerHit();
 
     // The level's own time warp trigger changed the speed (1 = normal). It is not a speedhack.
     void onTimeWarp(float speed);
 
-    // Why the mod would not deafen right now: "speedhack", "noclip", "Ignore Damage", or "" if all is fine.
+    // "speedhack" if a speedhack is detected right now, "" otherwise.
     std::string cheatReason() const;
 
 private:
@@ -74,9 +73,6 @@ private:
     bool m_finished = false;          // already undeafened at "Undeafen at %", nothing more this attempt
     bool m_paused = false;            // the game is paused right now
     bool m_pauseUndeafened = false;   // we undeafened because of the pause, deafen again on resume
-    bool m_noclipSeen = false;        // two different hazards were touched without dying
-    bool m_damageIgnored = false;     // the game's "Ignore Damage" option is on
-    GameObject* m_firstHitObject = nullptr;   // the first hazard of the attempt (only compared, never used)
     float m_deafenAt = 0.f;
     core::PercentMode m_mode = core::PercentMode::V21;
 

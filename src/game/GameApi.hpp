@@ -16,7 +16,7 @@ namespace sad {
 bool modEnabled();
 bool deafenInPractice();
 bool deafenOnPause();
-bool ignoreCheats();                // "Ignore noclip / speedhack"
+bool ignoreCheats();                // "Speedhack detection"
 float undeafenAt();                 // "Undeafen at %", 100 by default
 
 // ---- the deafen key combination (one or several keys pressed together) ----

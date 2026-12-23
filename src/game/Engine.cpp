@@ -17,9 +17,6 @@ Engine& Engine::get() {
 void Engine::onLevelChanged() {
     onStop();
     m_paused = false;
-    m_noclipSeen = false;
-    m_damageIgnored = false;
-    m_firstHitObject = nullptr;
     m_speed.resetAll();
     m_speed.setExpected(1.0);
     m_lastFrame.reset();
@@ -49,10 +46,7 @@ std::vector<core::Slot> const& Engine::slotsFor(PlayLayer* layer) {
 }
 
 std::string Engine::cheatReason() const {
-    if (m_speed.detected()) return "speedhack";
-    if (m_noclipSeen) return "noclip";
-    if (m_damageIgnored) return "Ignore Damage";
-    return "";
+    return m_speed.detected() ? "speedhack" : "";
 }
 
 bool Engine::cheatDetected() const {
@@ -91,7 +85,6 @@ void Engine::updateSpeedCheck(PlayLayer* layer, float dt) {
 
 std::optional<Engine::Target> Engine::decide(PlayLayer* layer) {
     if (!layer || !modEnabled()) return std::nullopt;
-    if (layer->m_ignoreDamage) m_damageIgnored = true;
 
     auto* level = layer->m_level;
     if (!level || level->isPlatformer()) return std::nullopt;   // platformer levels have no percent
@@ -124,9 +117,6 @@ void Engine::onAttemptStart(PlayLayer* layer) {
     m_finished = false;
 
     // A new attempt starts clean: the checks begin again.
-    m_noclipSeen = false;
-    m_firstHitObject = nullptr;
-    m_damageIgnored = false;
     m_speed.resetAll();
     this->resetSpeedCheck(layer);
     if (!layer) return;
@@ -147,10 +137,9 @@ void Engine::onTick(PlayLayer* layer, float dt) {
     if (layer->m_levelEndAnimationStarted) return;
     if (!layer->m_player1 || layer->m_player1->m_isDead) return;
 
-    if (layer->m_ignoreDamage) m_damageIgnored = true;
     this->updateSpeedCheck(layer, dt);
 
-    // Noclip or speedhack showed up in the middle of the attempt.
+    // A speedhack was turned on in the middle of the attempt.
     if (cheatDetected()) {
         this->undeafenNow();
         m_armed = false;
@@ -247,17 +236,9 @@ void Engine::onConfigChanged() {
     }
 }
 
-void Engine::onPlayerHit(bool died, GameObject* object, bool levelEnding) {
+void Engine::onPlayerHit() {
     m_speed.reset();    // death and respawn break the rhythm of the frames
     m_lastFrame.reset();
-
-    // The game may call destroyPlayer once without a kill, so the first hazard is not enough.
-    // Touching a second, different hazard and still living means noclip (same idea as Blitzkrieg Tracker).
-    if (!m_firstHitObject) m_firstHitObject = object;
-    if (!m_noclipSeen && !died && !levelEnding && m_firstHitObject != object) {
-        m_noclipSeen = true;
-        if (ignoreCheats()) log::info("Noclip detected, Smart Auto Deafen will not deafen this attempt.");
-    }
 }
 
 void Engine::onTimeWarp(float speed) {

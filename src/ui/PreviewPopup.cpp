@@ -1,6 +1,7 @@
 #include "PreviewPopup.hpp"
 
 #include "../game/GameApi.hpp"
+#include "PlainInput.hpp"
 #include "UiKit.hpp"
 
 using namespace geode::prelude;
@@ -120,9 +121,9 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
     menu->setContentSize({width, kRowH});
 
     if (editing) {
-        // Inline editing: input + check (apply) + cross (cancel).
+        // Inline editing: input + Save + cross (cancel).
         float current = core::effectiveStart(slot, slotCfg, m_cfg.mode);
-        m_editInput = TextInput::create(80.f, ui::formatNumber(core::autoStart(slot, m_cfg.mode)), "bigFont.fnt");
+        m_editInput = ui::PlainInput::create(80.f, ui::formatNumber(core::autoStart(slot, m_cfg.mode)), "bigFont.fnt");
         m_editInput->setFilter("0123456789.");
         m_editInput->setMaxCharCount(6);
         m_editInput->setScale(0.75f);
@@ -130,13 +131,14 @@ CCNode* PreviewPopup::makeRow(size_t index, float width) {
         m_editInput->setString(ui::formatNumber(current));
         row->addChild(m_editInput);
 
-        auto check = CCMenuItemSpriteExtra::create(
-            CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png"), this, menu_selector(PreviewPopup::onApply)
+        auto save = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Save", 0, false, "goldFont.fnt", "GJ_button_01.png", 0.f, 0.6f),
+            this, menu_selector(PreviewPopup::onApply)
         );
-        check->setPosition({width - 56.f, kRowH / 2.f});
-        check->setScale(0.75f);
-        check->m_baseScale = 0.75f;
-        menu->addChild(check);
+        save->setScale(0.75f);
+        save->m_baseScale = 0.75f;
+        save->setPosition({width - 66.f, kRowH / 2.f});
+        menu->addChild(save);
 
         auto cross = CCMenuItemSpriteExtra::create(
             CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png"), this, menu_selector(PreviewPopup::onCancelEdit)
